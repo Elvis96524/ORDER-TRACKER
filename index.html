@@ -44,7 +44,8 @@ th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:12px
 td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 tr.late{background:var(--bad-bg)}
-.ord{font-weight:650}.ves{color:var(--mute);font-size:14px}
+.num{width:48px;color:var(--mute)}
+.ord{font-weight:650}.ves{color:var(--mute);margin-left:8px}
 .sub{display:block;font-size:13px;color:var(--mute);margin-top:3px}
 .st{border:0;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
 .st.ok{background:var(--ok-bg);color:var(--ok)}.st.wait{background:var(--wait-bg);color:var(--wait)}.st.bad{background:var(--bad-bg);color:var(--bad)}
@@ -104,8 +105,8 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
   <details id="rs">
    <summary>Repository settings</summary>
    <form id="cf">
-    <label>GitHub owner<input id="co" placeholder="your-username"></label>
-    <label>Repository name<input id="cr" placeholder="order-tracker"></label>
+    <label>GitHub owner<input id="co" placeholder="owner (leave empty to keep current)"></label>
+    <label>Repository name<input id="cr" placeholder="repository (leave empty to keep current)"></label>
     <label>Branch<input id="cb" placeholder="main"></label>
     <label>Read token (only if the repository is private)<input id="ct" type="password"></label>
     <button>Save and reconnect</button>
@@ -128,7 +129,7 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
   <div class="bar"><input id="q" type="search" placeholder="Search order number, vessel or invoice number" aria-label="Search"></div>
   <div class="list">
    <table>
-    <thead><tr><th>Order</th><th>Order received</th><th>Delivery</th><th>DO with vessel chop</th><th>Invoice</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>Order</th><th>Order received</th><th>Delivery</th><th>DO with vessel chop</th><th>Invoice</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
    </table>
    <div class="empty" id="empty" hidden></div>
@@ -289,7 +290,7 @@ async function refresh(silent){
 /* ---------- login, setup, logout ---------- */
 async function connect(){
  $('lf').hidden=$('setup').hidden=true;$('aMsg').textContent='Connecting…';
- $('co').value=cfg.owner||'';$('cr').value=cfg.repo||'';$('cb').value=cfg.branch;
+ 
  if(!cfg.owner||!cfg.repo){$('aMsg').textContent='Enter your GitHub repository below.';$('rs').open=true;return}
  try{
   var r=await getFile();
@@ -297,7 +298,7 @@ async function connect(){
   $('aMsg').textContent='Log in to continue.';$('lf').hidden=false;
  }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message;$('rs').open=true}
 }
-$('cf').onsubmit=function(e){e.preventDefault();cfg={owner:$('co').value.trim(),repo:$('cr').value.trim(),branch:$('cb').value.trim()||'main',token:$('ct').value.trim()};
+$('cf').onsubmit=function(e){e.preventDefault();cfg={owner:$('co').value.trim()||cfg.owner,repo:$('cr').value.trim()||cfg.repo,branch:$('cb').value.trim()||cfg.branch||'main',token:$('ct').value.trim()||cfg.token};
  try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(x){}$('rs').open=false;connect()};
 $('lf').onsubmit=async function(e){
  e.preventDefault();$('aMsg').textContent='Checking…';
@@ -334,13 +335,13 @@ function render(){
  $('chips').innerHTML=Object.keys(F).map(function(k){return '<button class="chip'+(k===filter?' on':'')+'" data-f="'+k+'">'+F[k][0]+' <b>'+data.filter(F[k][1]).length+'</b></button>'}).join('');
  var q=$('q').value.trim().toLowerCase();
  var list=data.filter(F[filter][1]).filter(function(o){return !q||(o.orderNo+' '+o.vessel+' '+(o.invNo||'')).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.recvDate||'').localeCompare(a.recvDate||'')});
- $('rows').innerHTML=list.map(function(o){
+ $('rows').innerHTML=list.map(function(o,i){
   var l=late(o);
   var d=o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="Click to update">Returned ▾</button><span class="sub">'+fmt(o.doDate)+'</span>'
    :'<button class="st '+(l?'bad':'wait')+'" data-do="'+o.id+'" title="Click to update">'+(l?'Overdue':'Not returned')+' ▾</button>';
   var v=o.invStatus==='done'?'<button class="st ok" data-inv="'+o.id+'" title="Click to update">Invoiced ▾</button><span class="sub">'+(o.invNo?esc(o.invNo)+' · ':'')+fmt(o.invDate)+'</span>'
    :'<button class="st wait" data-inv="'+o.id+'" title="Click to update">Yet to invoice ▾</button>';
-  return '<tr class="'+(l?'late':'')+'"><td data-l="Order"><div><div class="ord">'+esc(o.orderNo)+'</div><div class="ves">'+esc(o.vessel)+'</div></div></td>'+
+  return '<tr class="'+(l?'late':'')+'"><td class="num" data-l="#"><div>'+(i+1)+'</div></td><td data-l="Order"><div><span class="ord">'+esc(o.orderNo)+'</span><span class="ves">'+esc(o.vessel)+'</span></div></td>'+
    '<td data-l="Received"><div>'+fmt(o.recvDate)+'</div></td>'+
    '<td data-l="Delivery"><div><input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Delivery date"></div></td>'+
    '<td data-l="DO"><div>'+d+'</div></td><td data-l="Invoice"><div>'+v+'</div></td>'+

@@ -19,25 +19,24 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .hero{background:linear-gradient(120deg,#3b46d9,#7c3aed 55%,#ec4899);color:#fff;border-radius:0 0 30px 30px;box-shadow:var(--sh);padding-bottom:14px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1180px;margin:auto;padding:26px 20px 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1320px;margin:auto;padding:26px 20px 6px}
 h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.4px}
 .top h1::before{content:"🚢 "}
-.top p{margin:2px 0 0;color:rgba(255,255,255,.85);font-size:14px}
 .hero button{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
 .hero button:hover{background:rgba(255,255,255,.3)}
 .hero .primary{background:#fff;border-color:#fff;color:#4f46e5}
 .hero .primary:hover{background:#fff;filter:brightness(.96)}
-.who{max-width:1180px;margin:auto;padding:14px 20px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
-.who b{color:var(--ink)}.who .grow{flex:1}
+.who{max-width:1320px;margin:auto;padding:14px 20px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+#msg{color:var(--bad);font-weight:600}.who b{color:var(--ink)}.who .grow{flex:1}
 .who button{padding:4px 12px;font-size:13px;border-radius:999px}
-main{max-width:1180px;margin:auto;padding:6px 20px 48px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;max-width:1320px;margin:auto;padding:18px 20px 48px;align-items:start}
+.side{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:12px;transition:background .15s,transform .1s,filter .15s}
 button:hover{background:var(--soft)}button:active{transform:scale(.97)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a5acff;outline-offset:1px}
 .primary{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-color:transparent;color:#fff;font-weight:650;box-shadow:0 4px 14px rgba(79,70,229,.35)}
 .primary:hover{background:linear-gradient(135deg,#4f46e5,#7c3aed);filter:brightness(1.1)}
-.chips{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
-.chip{border-radius:999px;padding:8px 16px;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(30,30,80,.06)}
+.chip{width:100%;justify-content:space-between;border:0;border-radius:12px;padding:12px 14px;font-size:14.5px;display:flex;gap:8px;align-items:center;background:transparent;text-align:left;white-space:nowrap}
 .chip b{border-radius:999px;padding:0 9px;font-size:13px;min-width:24px;text-align:center}
 .c-all b{background:var(--soft);color:var(--brand)}.c-nodo b{background:var(--wait-bg);color:var(--wait)}
 .c-pend b{background:var(--inv-bg);color:var(--inv)}.c-done b{background:var(--ok-bg);color:var(--ok)}
@@ -50,10 +49,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .bar{display:flex;gap:10px;margin-bottom:16px}.bar input{flex:1}
 input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%}
 .bar input{box-shadow:0 2px 8px rgba(30,30,80,.05)}
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
-table{width:100%;border-collapse:collapse}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;box-shadow:var(--sh)}
+table{width:100%;min-width:900px;border-collapse:collapse}
 th{font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--brand);background:var(--soft);text-align:left;padding:13px 16px;white-space:nowrap}
-td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--soft)}
 tbody tr.late,tbody tr.late:hover{background:var(--bad-bg)}
@@ -73,6 +72,8 @@ tr.late td:first-child{box-shadow:inset 5px 0 0 #e11d48}
 .dd{width:158px;padding:7px 10px;font-size:14px}
 .acts{white-space:nowrap;text-align:right}
 .acts button{padding:5px 12px;font-size:13px;border-radius:999px}
+.acts .x{width:32px;height:32px;padding:0;border-radius:50%;color:var(--bad);background:var(--bad-bg);border-color:transparent;font-size:14px;line-height:1}
+.acts .x:hover{background:#e11d48;color:#fff}
 .empty{padding:56px 20px;text-align:center;color:var(--mute);font-size:16px}
 .empty::before{content:"📭";display:block;font-size:42px;margin-bottom:6px}
 dialog{border:0;border-radius:22px;padding:0;width:min(600px,94vw);background:var(--card);color:var(--ink);box-shadow:0 24px 70px rgba(20,20,60,.45)}
@@ -104,6 +105,12 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
  td>div{text-align:right}
  .acts{justify-content:flex-end}
  .g{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr;padding:14px 14px 40px;gap:14px}
+ .side{position:static;flex-direction:row;overflow-x:auto}
+ .chip{width:auto}
+ table{min-width:0}
+ td{white-space:normal}
+ .ord,.ves,.st{white-space:nowrap}
 }
 </style>
 </head>
@@ -140,15 +147,16 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
 
 <div id="app" hidden>
  <header class="hero"><div class="top">
-  <div><h1>Vessel Order Tracker</h1><p>Orders, signed DO returns and invoicing in one place.</p></div>
+  <div><h1>Vessel Order Tracker</h1></div>
   <div style="display:flex;gap:8px"><button id="csv">Export CSV</button><button class="primary" id="add">+ New order</button></div>
  </div></header>
  <div class="who">
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
   <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="myPw">My password</button><button id="logout">Log out</button>
  </div>
- <main>
-  <div class="chips" id="chips"></div>
+ <main class="layout">
+  <aside class="side" id="chips"></aside>
+  <section class="content">
   <div class="bar"><input id="q" type="search" placeholder="Search order number, vessel or invoice number" aria-label="Search"></div>
   <div class="list">
    <table>
@@ -157,6 +165,7 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
    </table>
    <div class="empty" id="empty" hidden></div>
   </div>
+  </section>
  </main>
 </div>
 
@@ -202,7 +211,6 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
  <form method="dialog" style="padding-bottom:6px">
   <h2>Users and access</h2>
   <table><thead><tr><th>Username</th><th>Role</th><th></th></tr></thead><tbody id="ulist"></tbody></table>
-  <p class="note">Roles decide what the app shows. Every user who can log in holds the data key and the GitHub token, so only add people you trust.</p>
   <div class="foot"><button class="primary">Close</button></div>
  </form>
  <div style="padding:0 22px 22px">
@@ -254,7 +262,7 @@ function note(msg){return ask(msg,'OK',true)}
 $('mOk').onclick=function(){var r=mRes;mRes=null;$('mdlg').close();if(r)r(true)};
 $('mNo').onclick=function(){$('mdlg').close()};
 $('mdlg').addEventListener('close',function(){if(mRes){var r=mRes;mRes=null;r(false)}});
-function setMsg(t){$('msg').textContent=t}
+function setMsg(t){$('msg').textContent=/^(Offline|Not saved)/.test(t)?t:''}
 
 /* ---------- encoding and crypto ---------- */
 function b64e(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
@@ -395,7 +403,7 @@ function render(){
    '<td data-l="Received"><div>'+fmt(o.recvDate)+'</div></td>'+
    '<td data-l="Delivery"><div><input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Delivery date"></div></td>'+
    '<td data-l="DO"><div>'+d+'</div></td><td data-l="Invoice"><div>'+v+'</div></td>'+
-   '<td class="acts"><button data-e="'+o.id+'">Edit</button> <button data-x="'+o.id+'">Delete</button></td></tr>'}).join('');
+   '<td class="acts"><button data-e="'+o.id+'">Edit</button> <button class="x" data-x="'+o.id+'" title="Delete" aria-label="Delete order">✕</button></td></tr>'}).join('');
  $('empty').hidden=list.length>0;
  $('empty').textContent=data.length?'No orders match this filter.':'Nothing here yet. Click “New order” to add your first one.';
 }

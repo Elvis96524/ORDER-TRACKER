@@ -364,9 +364,9 @@ function render(){
  var list=data.filter(F[filter][1]).filter(function(o){return !q||(o.orderNo+' '+o.vessel+' '+(o.invNo||'')).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.recvDate||'').localeCompare(a.recvDate||'')});
  $('rows').innerHTML=list.map(function(o,i){
   var l=late(o);
-  var d=o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="Click to update">Returned ▾</button><span class="sub">'+fmt(o.doDate)+'</span>'
+  var d=o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="DO returned (click to update)">'+fmt(o.doDate)+' ▾</button>'
    :'<button class="st '+(l?'bad':'wait')+'" data-do="'+o.id+'" title="Click to update">'+(l?'Overdue':'Not returned')+' ▾</button>';
-  var v=o.invStatus==='done'?'<button class="st ok" data-inv="'+o.id+'" title="Click to update">Invoiced ▾</button><span class="sub">'+(o.invNo?esc(o.invNo)+' · ':'')+fmt(o.invDate)+'</span>'
+  var v=o.invStatus==='done'?'<button class="st ok" data-inv="'+o.id+'" title="Invoice date: '+fmt(o.invDate)+' (click to update)">'+(o.invNo?esc(o.invNo):'Invoiced')+' ▾</button>'
    :'<button class="st wait" data-inv="'+o.id+'" title="Click to update">Yet to invoice ▾</button>';
   return '<tr class="'+(l?'late':'')+'"><td class="num" data-l="#"><div>'+(i+1)+'</div></td><td data-l="Order"><div><span class="ord">'+esc(o.orderNo)+'</span><span class="ves">'+esc(o.vessel)+'</span></div></td>'+
    '<td data-l="Received"><div>'+fmt(o.recvDate)+'</div></td>'+

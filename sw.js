@@ -1,6 +1,6 @@
 // Caches the app shell so the page opens fast and can be installed.
 // Order data is never cached here: it is always loaded fresh from GitHub.
-const CACHE = 'order-tracker-v1';
+const CACHE = 'order-tracker-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

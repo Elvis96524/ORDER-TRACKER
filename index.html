@@ -237,30 +237,52 @@ async function putFile(file,sha){
  var r=await fetch(api(),{method:'PUT',headers:{Accept:'application/vnd.github+json','Content-Type':'application/json',Authorization:'Bearer '+(tok||cfg.token)},body:JSON.stringify(b)});
  if(r.status===409||r.status===422)return false;
  if(!r.ok)throw new Error([401,403,404].indexOf(r.status)>-1?'GitHub token is missing, expired or has no write access to this repository.':'GitHub replied '+r.status);
- return true;
+ var j=await r.json();putSha=j.content.sha;return true;
 }
-/* load the newest file, apply a change, save; retry if another device saved first */
-async function mutate(fn){
- setMsg('Saving…');
- try{
-  for(var i=0;i<4;i++){
-   var r=await getFile();if(!r)throw new Error('data.json was not found.');
-   var st=await decState(r.file);
-   await fn(st,r.file);
-   r.file.data=await seal(dekKey,te.encode(JSON.stringify(st)));
-   if(await putFile(r.file,r.sha)){S=st;data=S.orders;users=r.file.users;render();if($('udlg').open)renderUsers();setMsg('Saved '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));return true}
-  }
-  throw new Error('Another device was saving at the same time. Please try again.');
- }catch(e){setMsg('Not saved');alert(e.message);return false}
+/* Fast saving: the screen updates at once, changes are queued and sent in one
+   upload using the version we already hold (no download before each save). */
+var base=null,pend=[],busy=false,putSha='';
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function stamp(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function mutate(fn){
+ return new Promise(function(res){
+  var p={fn:fn,res:res,wait:fn.length>1}; // user-admin changes (2 arguments) wait for GitHub
+  if(!p.wait){try{fn(S,{users:users});data=S.orders;render()}catch(e){}}
+  pend.push(p);flush();
+ });
+}
+async function flush(){
+ if(busy)return;busy=true;
+ while(pend.length){
+  var batch=pend.splice(0),err=null,saved=false,shown=false;
+  setMsg('Saving…');
+  try{
+   for(var i=0;i<3&&!saved;i++){
+    var st=clone(base.state),file=clone(base.file),applied=0;
+    for(var j=0;j<batch.length;j++){batch[j].err=null;try{await batch[j].fn(st,file);applied++}catch(e){batch[j].err=e}}
+    if(!applied){saved=true;break}
+    file.data=await seal(dekKey,te.encode(JSON.stringify(st)));
+    if(await putFile(file,base.sha)){base={file:file,sha:putSha,state:st};saved=true}
+    else{var r=await getFile();base={file:r.file,sha:r.sha,state:await decState(r.file)}} // another device saved first: reload and redo
+   }
+   if(!saved)err=new Error('Another device was saving at the same time. Please try again.');
+  }catch(e){err=e}
+  S=clone(base.state);users=base.file.users;
+  pend.forEach(function(p){if(!p.wait){try{p.fn(S,{users:users})}catch(e){}}});
+  data=S.orders;render();if($('udlg').open)renderUsers();
+  batch.forEach(function(b){var e=err||b.err;if(e&&!shown){shown=true;alert(e.message)}b.res(!e)});
+  setMsg(err?'Not saved':'Saved '+stamp());
+ }
+ busy=false;
 }
 async function refresh(silent){
- if(silent&&document.querySelector('dialog[open]'))return;
+ if(busy||pend.length||(silent&&document.querySelector('dialog[open]')))return;
  try{
   var r=await getFile();if(!r)return;
   var mine=r.file.users.filter(function(x){return x.name===me.name})[0];
   if(!mine)return logout();
-  me.role=mine.role;S=await decState(r.file);data=S.orders;users=r.file.users;syncUi();render();
-  setMsg('Up to date '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+  me.role=mine.role;S=await decState(r.file);base={file:r.file,sha:r.sha,state:clone(S)};
+  data=S.orders;users=r.file.users;syncUi();render();setMsg('Up to date '+stamp());
  }catch(e){setMsg('Offline: '+e.message)}
 }
 
@@ -286,7 +308,7 @@ $('lf').onsubmit=async function(e){
   if(!u)throw new Error('bad');
   dekRaw=await unseal(await kek($('lp').value,b64d(u.salt)),u.wk);
   await useKey();S=await decState(r.file);
-  me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';
+  me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';base={file:r.file,sha:r.sha,state:clone(S)};
   $('lp').value='';enter();
  }catch(err){$('aMsg').textContent=(err instanceof TypeError||/^GitHub/.test(err.message))?'Cannot reach the repository: '+err.message:'Wrong username or password.'}
 };
@@ -297,13 +319,13 @@ $('setup').onsubmit=async function(e){
   tok=$('st').value.trim();dekRaw=rnd(32);await useKey();
   var old=[];try{old=JSON.parse(localStorage.getItem(OLD)||'[]')}catch(x){}
   S={orders:old,token:tok};users=[await makeUser(n,'admin',p)];
-  if(!await putFile({v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))},null))throw new Error('The repository already has a data.json. Reload the page and log in.');
-  me={name:n,role:'admin'};enter();
+  var f0={v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))};if(!await putFile(f0,null))throw new Error('The repository already has a data.json. Reload the page and log in.');
+  base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
 function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=me.role!=='admin'}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},60000)}
-function logout(){clearInterval(timer);dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
+function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
 $('logout').onclick=logout;$('refresh').onclick=function(){refresh(false)};
 
 /* ---------- orders ---------- */
@@ -334,9 +356,9 @@ function openForm(o){
 $('add').onclick=function(){openForm()};
 $('cancel').onclick=function(){$('dlg').close()};
 $('f').onsubmit=async function(e){
- e.preventDefault();var v={orderNo:$('orderNo').value.trim(),vessel:$('vessel').value.trim(),recvDate:$('recvDate').value},id=editId;$('dlg').close();
+ e.preventDefault();var v={orderNo:$('orderNo').value.trim(),vessel:$('vessel').value.trim(),recvDate:$('recvDate').value},id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));$('dlg').close();
  await mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0];
-  if(!o){o={id:String(Date.now()),delDate:'',doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};s.orders.push(o)}
+  if(!o){o={id:nid,delDate:'',doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};s.orders.push(o)}
   Object.assign(o,v)});
 };
 function openStatus(id,kind){

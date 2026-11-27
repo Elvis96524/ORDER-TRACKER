@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vessel Order Tracker</title>
+<meta name="theme-color" content="#2457d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orders">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2333;--mute:#6b7689;--line:#e4e8f0;--brand:#2457d6;--brand-ink:#fff;--soft:#eaf0fd;--ok:#14804a;--ok-bg:#e1f5ea;--wait:#a35f00;--wait-bg:#fff0d9;--bad:#c62f3a;--bad-bg:#fde6e8;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#0e131c;--card:#171e2b;--ink:#e8edf6;--mute:#93a0b6;--line:#26303f;--brand:#6c93f5;--brand-ink:#0b1220;--soft:#1c2740;--ok:#6fd49c;--ok-bg:#12301f;--wait:#f2b660;--wait-bg:#38290f;--bad:#ff8f98;--bad-bg:#3b1a1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1180px;margin:auto;padding:24px 20px 4px}
+h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}
+.top p{margin:2px 0 0;color:var(--mute);font-size:14px}
+main{max-width:1180px;margin:auto;padding:8px 20px 48px}
+.who{max-width:1180px;margin:auto;padding:4px 20px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+.who button{padding:3px 10px;font-size:13px}
+.who .grow{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;transition:background .15s}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.primary:hover{background:var(--brand);filter:brightness(1.08)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{border-radius:999px;padding:7px 14px;font-size:14px;display:flex;gap:8px;align-items:center}
+.chip b{background:var(--bg);border-radius:999px;padding:0 8px;font-size:13px}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.chip.on b{background:rgba(255,255,255,.25);color:inherit}
+.bar{display:flex;gap:10px;margin-bottom:14px}
+.bar input{flex:1}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px 12px;width:100%}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.late{background:var(--bad-bg)}
+.ord{font-weight:650}.ves{color:var(--mute);font-size:14px}
+.sub{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.st{border:0;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.wait{background:var(--wait-bg);color:var(--wait)}.st.bad{background:var(--bad-bg);color:var(--bad)}
+.st:hover{filter:brightness(.95)}
+.dd{width:150px;padding:6px 8px;font-size:14px}
+.acts{white-space:nowrap;text-align:right}
+.acts button{padding:5px 10px;font-size:13px}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;width:min(600px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,25,.55)}
+form{padding:22px}
+form h2{margin:0 0 14px;font-size:20px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g .full{grid-column:1/-1}
+label{font-size:13px;color:var(--mute);display:block}
+label input,label select{margin-top:4px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.card{max-width:420px;margin:8vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
+.card form{padding:0;display:grid;gap:12px;margin-top:14px}
+.card p{color:var(--mute);margin:6px 0 0}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.box{border-top:1px solid var(--line);margin-top:16px;padding:16px 0 0}
+.box h3{margin:0 0 8px;font-size:16px}
+.box form{padding:0}
+[hidden]{display:none!important}
+@media (max-width:760px){
+ thead{display:none}
+ table,tbody,tr,td{display:block}
+ tr{padding:14px 16px;border-bottom:1px solid var(--line)}
+ td{border:0;padding:5px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+ td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}
+ td>div{text-align:right}
+ .acts{justify-content:flex-end}
+ .g{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<section id="auth">
+ <div class="card">
+  <h1>Vessel Order Tracker</h1>
+  <p id="aMsg">Connecting…</p>
+  <form id="lf" hidden>
+   <label>Username<input id="lu" autocomplete="username" required></label>
+   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+   <button class="primary">Log in</button>
+  </form>
+  <form id="setup" hidden>
+   <label>GitHub token (write access to this repository only)<input id="st" type="password" required></label>
+   <label>Admin username<input id="su" required></label>
+   <label>Admin password (8+ characters)<input id="sp" type="password" autocomplete="new-password" required></label>
+   <label>Repeat password<input id="sp2" type="password" autocomplete="new-password" required></label>
+   <button class="primary">Create encrypted database</button>
+  </form>
+  <details id="rs">
+   <summary>Repository settings</summary>
+   <form id="cf">
+    <label>GitHub owner<input id="co" placeholder="your-username"></label>
+    <label>Repository name<input id="cr" placeholder="order-tracker"></label>
+    <label>Branch<input id="cb" placeholder="main"></label>
+    <label>Read token (only if the repository is private)<input id="ct" type="password"></label>
+    <button>Save and reconnect</button>
+   </form>
+  </details>
+ </div>
+</section>
+
+<div id="app" hidden>
+ <div class="top">
+  <div><h1>Vessel Order Tracker</h1><p>Orders, signed DO returns and invoicing in one place.</p></div>
+  <div style="display:flex;gap:8px"><button id="csv">Export CSV</button><button class="primary" id="add">+ New order</button></div>
+ </div>
+ <div class="who">
+  <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
+  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="myPw">My password</button><button id="logout">Log out</button>
+ </div>
+ <main>
+  <div class="chips" id="chips"></div>
+  <div class="bar"><input id="q" type="search" placeholder="Search order number, vessel or invoice number" aria-label="Search"></div>
+  <div class="list">
+   <table>
+    <thead><tr><th>Order</th><th>Order received</th><th>Delivery</th><th>DO with vessel chop</th><th>Invoice</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   <div class="empty" id="empty" hidden></div>
+  </div>
+ </main>
+</div>
+
+<dialog id="dlg">
+ <form id="f" method="dialog">
+  <h2 id="ttl">New order</h2>
+  <div class="g">
+   <label>Order number<input id="orderNo" required placeholder="e.g. PO-2026-0451"></label>
+   <label>Vessel name<input id="vessel" required placeholder="e.g. MV Sarawak Star"></label>
+   <label>Date order received<input id="recvDate" type="date" required></label>
+  </div>
+  <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
+ </form>
+</dialog>
+
+<dialog id="sdlg">
+ <form id="sf" method="dialog">
+  <h2 id="sTtl">Update status</h2>
+  <div class="g">
+   <label class="full" id="sNoWrap">Invoice number<input id="sNo" placeholder="optional"></label>
+   <label class="full"><span id="sDateLbl">Date</span><input id="sDate" type="date" required></label>
+  </div>
+  <div class="foot"><button type="button" id="sUndo">Set back to pending</button><button type="button" id="sCancel">Cancel</button><button class="primary" id="sSave">Save</button></div>
+ </form>
+</dialog>
+
+<dialog id="pdlg">
+ <form id="pf" method="dialog">
+  <h2 id="pTtl">New password</h2>
+  <label>New password (8+ characters)<input id="pNew" type="password" autocomplete="new-password" required minlength="8"></label>
+  <div class="foot"><button type="button" id="pCancel">Cancel</button><button class="primary">Save password</button></div>
+ </form>
+</dialog>
+
+<dialog id="udlg">
+ <form method="dialog" style="padding-bottom:6px">
+  <h2>Users and access</h2>
+  <table><thead><tr><th>Username</th><th>Role</th><th></th></tr></thead><tbody id="ulist"></tbody></table>
+  <p class="note">Roles decide what the app shows. Every user who can log in holds the data key and the GitHub token, so only add people you trust.</p>
+  <div class="foot"><button class="primary">Close</button></div>
+ </form>
+ <div style="padding:0 22px 22px">
+  <div class="box"><h3>Add a user</h3>
+   <form id="uf" class="g">
+    <label>Username<input id="un" required></label>
+    <label>Role<select id="ur"><option value="user">User</option><option value="admin">Admin</option></select></label>
+    <label class="full">Password (8+ characters)<input id="up" type="password" autocomplete="new-password" required minlength="8"></label>
+    <div class="full foot" style="margin:0"><button class="primary">Add user</button></div>
+   </form>
+  </div>
+  <div class="box"><h3>GitHub token</h3>
+   <form id="tf">
+    <label>Paste a new token to replace the saved one<input id="tn" type="password" required></label>
+    <div class="foot"><button class="primary">Save token</button></div>
+   </form>
+  </div>
+ </div>
+</dialog>
+
+<script>
+(function(){
+var PATH='data.json',OLD='vessel-order-tracker-v1',CK='vessel-tracker-cfg';
+var $=function(i){return document.getElementById(i)};
+var te=new TextEncoder(),td=new TextDecoder();
+var cfg={};try{cfg=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
+if(!cfg.owner&&/\.github\.io$/.test(location.hostname)){cfg.owner=location.hostname.split('.')[0];cfg.repo=location.pathname.split('/')[1]||''}
+cfg.branch=cfg.branch||'main';
+var tok='',dekRaw=null,dekKey=null,S={orders:[],token:''},me=null,users=[],data=[],editId=null,filter='all',pTarget='',sId=null,sKind=null,timer=null;
+var today=new Date().toISOString().slice(0,10);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(d){if(!d)return '–';var p=d.split('-'),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+' '+m[+p[1]-1]+' '+p[0]}
+function late(o){return o.doStatus!=='yes'&&o.delDate&&(new Date(today)-new Date(o.delDate))/864e5>7}
+function find(i){return data.filter(function(x){return x.id===i})[0]}
+function setMsg(t){$('msg').textContent=t}
+
+/* ---------- encoding and crypto ---------- */
+function b64e(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function b64d(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
+async function kek(pw,salt){
+ var m=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(key,bytes){var iv=rnd(12);var c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,bytes);return b64e(iv)+'.'+b64e(new Uint8Array(c))}
+async function unseal(key,str){var p=str.split('.');return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(p[0])},key,b64d(p[1])))}
+async function useKey(){dekKey=await crypto.subtle.importKey('raw',dekRaw,'AES-GCM',false,['encrypt','decrypt'])}
+async function decState(f){return JSON.parse(td.decode(await unseal(dekKey,f.data)))}
+async function makeUser(name,role,pw){var salt=rnd(16);return{name:name,role:role,salt:b64e(salt),wk:await seal(await kek(pw,salt),dekRaw)}}
+
+/* ---------- GitHub storage ---------- */
+function api(){return 'https://api.github.com/repos/'+cfg.owner+'/'+cfg.repo+'/contents/'+PATH}
+async function getFile(){
+ var h={Accept:'application/vnd.github+json'},t=tok||cfg.token;if(t)h.Authorization='Bearer '+t;
+ var r=await fetch(api()+'?ref='+encodeURIComponent(cfg.branch)+'&_='+Date.now(),{headers:h,cache:'no-store'});
+ if(r.status===404)return null;
+ if(!r.ok)throw new Error('GitHub replied '+r.status);
+ var j=await r.json();
+ return{file:JSON.parse(td.decode(b64d(j.content.replace(/\n/g,'')))),sha:j.sha};
+}
+async function putFile(file,sha){
+ var b={message:'Update data',content:b64e(te.encode(JSON.stringify(file))),branch:cfg.branch};if(sha)b.sha=sha;
+ var r=await fetch(api(),{method:'PUT',headers:{Accept:'application/vnd.github+json','Content-Type':'application/json',Authorization:'Bearer '+(tok||cfg.token)},body:JSON.stringify(b)});
+ if(r.status===409||r.status===422)return false;
+ if(!r.ok)throw new Error([401,403,404].indexOf(r.status)>-1?'GitHub token is missing, expired or has no write access to this repository.':'GitHub replied '+r.status);
+ return true;
+}
+/* load the newest file, apply a change, save; retry if another device saved first */
+async function mutate(fn){
+ setMsg('Saving…');
+ try{
+  for(var i=0;i<4;i++){
+   var r=await getFile();if(!r)throw new Error('data.json was not found.');
+   var st=await decState(r.file);
+   await fn(st,r.file);
+   r.file.data=await seal(dekKey,te.encode(JSON.stringify(st)));
+   if(await putFile(r.file,r.sha)){S=st;data=S.orders;users=r.file.users;render();if($('udlg').open)renderUsers();setMsg('Saved '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));return true}
+  }
+  throw new Error('Another device was saving at the same time. Please try again.');
+ }catch(e){setMsg('Not saved');alert(e.message);return false}
+}
+async function refresh(silent){
+ if(silent&&document.querySelector('dialog[open]'))return;
+ try{
+  var r=await getFile();if(!r)return;
+  var mine=r.file.users.filter(function(x){return x.name===me.name})[0];
+  if(!mine)return logout();
+  me.role=mine.role;S=await decState(r.file);data=S.orders;users=r.file.users;syncUi();render();
+  setMsg('Up to date '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ }catch(e){setMsg('Offline: '+e.message)}
+}
+
+/* ---------- login, setup, logout ---------- */
+async function connect(){
+ $('lf').hidden=$('setup').hidden=true;$('aMsg').textContent='Connecting…';
+ $('co').value=cfg.owner||'';$('cr').value=cfg.repo||'';$('cb').value=cfg.branch;
+ if(!cfg.owner||!cfg.repo){$('aMsg').textContent='Enter your GitHub repository below.';$('rs').open=true;return}
+ try{
+  var r=await getFile();
+  if(!r){$('aMsg').textContent='No database yet. Create it with your first admin account.';$('setup').hidden=false;return}
+  $('aMsg').textContent='Log in to continue.';$('lf').hidden=false;
+ }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message;$('rs').open=true}
+}
+$('cf').onsubmit=function(e){e.preventDefault();cfg={owner:$('co').value.trim(),repo:$('cr').value.trim(),branch:$('cb').value.trim()||'main',token:$('ct').value.trim()};
+ try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(x){}$('rs').open=false;connect()};
+$('lf').onsubmit=async function(e){
+ e.preventDefault();$('aMsg').textContent='Checking…';
+ try{
+  var r=await getFile();if(!r)return connect();
+  var n=$('lu').value.trim().toLowerCase();
+  var u=r.file.users.filter(function(x){return x.name.toLowerCase()===n})[0];
+  if(!u)throw new Error('bad');
+  dekRaw=await unseal(await kek($('lp').value,b64d(u.salt)),u.wk);
+  await useKey();S=await decState(r.file);
+  me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';
+  $('lp').value='';enter();
+ }catch(err){$('aMsg').textContent=(err instanceof TypeError||/^GitHub/.test(err.message))?'Cannot reach the repository: '+err.message:'Wrong username or password.'}
+};
+$('setup').onsubmit=async function(e){
+ e.preventDefault();var n=$('su').value.trim(),p=$('sp').value;
+ if(p.length<8||p!==$('sp2').value){$('aMsg').textContent='Passwords must match and have at least 8 characters.';return}
+ try{
+  tok=$('st').value.trim();dekRaw=rnd(32);await useKey();
+  var old=[];try{old=JSON.parse(localStorage.getItem(OLD)||'[]')}catch(x){}
+  S={orders:old,token:tok};users=[await makeUser(n,'admin',p)];
+  if(!await putFile({v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))},null))throw new Error('The repository already has a data.json. Reload the page and log in.');
+  me={name:n,role:'admin'};enter();
+ }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
+};
+function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=me.role!=='admin'}
+function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},60000)}
+function logout(){clearInterval(timer);dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
+$('logout').onclick=logout;$('refresh').onclick=function(){refresh(false)};
+
+/* ---------- orders ---------- */
+var F={all:['All orders',function(){return true}],nodo:['DO not returned',function(o){return o.doStatus!=='yes'}],pend:['Yet to invoice',function(o){return o.invStatus!=='done'}],done:['Invoiced',function(o){return o.invStatus==='done'}]};
+function render(){
+ $('chips').innerHTML=Object.keys(F).map(function(k){return '<button class="chip'+(k===filter?' on':'')+'" data-f="'+k+'">'+F[k][0]+' <b>'+data.filter(F[k][1]).length+'</b></button>'}).join('');
+ var q=$('q').value.trim().toLowerCase();
+ var list=data.filter(F[filter][1]).filter(function(o){return !q||(o.orderNo+' '+o.vessel+' '+(o.invNo||'')).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.recvDate||'').localeCompare(a.recvDate||'')});
+ $('rows').innerHTML=list.map(function(o){
+  var l=late(o);
+  var d=o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="Click to update">Returned ▾</button><span class="sub">'+fmt(o.doDate)+'</span>'
+   :'<button class="st '+(l?'bad':'wait')+'" data-do="'+o.id+'" title="Click to update">'+(l?'Overdue':'Not returned')+' ▾</button>';
+  var v=o.invStatus==='done'?'<button class="st ok" data-inv="'+o.id+'" title="Click to update">Invoiced ▾</button><span class="sub">'+(o.invNo?esc(o.invNo)+' · ':'')+fmt(o.invDate)+'</span>'
+   :'<button class="st wait" data-inv="'+o.id+'" title="Click to update">Yet to invoice ▾</button>';
+  return '<tr class="'+(l?'late':'')+'"><td data-l="Order"><div><div class="ord">'+esc(o.orderNo)+'</div><div class="ves">'+esc(o.vessel)+'</div></div></td>'+
+   '<td data-l="Received"><div>'+fmt(o.recvDate)+'</div></td>'+
+   '<td data-l="Delivery"><div><input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Delivery date"></div></td>'+
+   '<td data-l="DO"><div>'+d+'</div></td><td data-l="Invoice"><div>'+v+'</div></td>'+
+   '<td class="acts"><button data-e="'+o.id+'">Edit</button> <button data-x="'+o.id+'">Delete</button></td></tr>'}).join('');
+ $('empty').hidden=list.length>0;
+ $('empty').textContent=data.length?'No orders match this filter.':'Nothing here yet. Click “New order” to add your first one.';
+}
+function openForm(o){
+ editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';
+ $('orderNo').value=o?o.orderNo:'';$('vessel').value=o?o.vessel:'';$('recvDate').value=o?o.recvDate:today;
+ $('dlg').showModal();$('orderNo').focus();
+}
+$('add').onclick=function(){openForm()};
+$('cancel').onclick=function(){$('dlg').close()};
+$('f').onsubmit=async function(e){
+ e.preventDefault();var v={orderNo:$('orderNo').value.trim(),vessel:$('vessel').value.trim(),recvDate:$('recvDate').value},id=editId;$('dlg').close();
+ await mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0];
+  if(!o){o={id:String(Date.now()),delDate:'',doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};s.orders.push(o)}
+  Object.assign(o,v)});
+};
+function openStatus(id,kind){
+ var o=find(id),done=kind==='do'?o.doStatus==='yes':o.invStatus==='done';sId=id;sKind=kind;
+ $('sTtl').textContent=kind==='do'?'DO signed and chopped by vessel':'Invoice';
+ $('sDateLbl').textContent=kind==='do'?'Date DO returned':'Invoice date';
+ $('sNoWrap').hidden=kind!=='inv';$('sNo').value=o.invNo||'';$('sDate').value=(kind==='do'?o.doDate:o.invDate)||today;
+ $('sUndo').hidden=!done;$('sSave').textContent=done?'Save':(kind==='do'?'Mark as returned':'Mark as invoiced');$('sdlg').showModal();
+}
+$('sCancel').onclick=function(){$('sdlg').close()};
+$('sUndo').onclick=async function(){var id=sId,k=sKind;$('sdlg').close();
+ await mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
+  if(k==='do'){o.doStatus='no';o.doDate=''}else{o.invStatus='pending';o.invNo='';o.invDate=''}})};
+$('sf').onsubmit=async function(e){
+ e.preventDefault();var id=sId,k=sKind,d=$('sDate').value,n=$('sNo').value.trim();$('sdlg').close();
+ await mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
+  if(k==='do'){o.doStatus='yes';o.doDate=d}else{o.invStatus='done';o.invDate=d;o.invNo=n}});
+};
+$('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){filter=b.getAttribute('data-f');render()}};
+$('q').oninput=render;
+$('rows').onchange=function(e){var id=e.target.getAttribute('data-dd'),v=e.target.value;
+ if(id)mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(o)o.delDate=v})};
+$('rows').onclick=function(e){
+ var t=e.target,id;
+ if(id=t.getAttribute('data-e'))openForm(find(id));
+ else if(id=t.getAttribute('data-do'))openStatus(id,'do');
+ else if(id=t.getAttribute('data-inv'))openStatus(id,'inv');
+ else if(id=t.getAttribute('data-x')){if(confirm('Delete this order?'))mutate(function(s){s.orders=s.orders.filter(function(x){return x.id!==id})})}
+};
+$('csv').onclick=function(){
+ var rows=[['Order no','Vessel','Order received','Delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date']]
+  .concat(data.map(function(o){return [o.orderNo,o.vessel,o.recvDate,o.delDate,o.doStatus==='yes'?'Yes':'No',o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate]}));
+ var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c||'').replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='orders-'+today+'.csv';a.click();
+};
+
+/* ---------- passwords and admin ---------- */
+function openPw(name,title){pTarget=name;$('pTtl').textContent=title;$('pNew').value='';$('pdlg').showModal();$('pNew').focus()}
+$('myPw').onclick=function(){openPw(me.name,'Change my password')};
+$('pCancel').onclick=function(){$('pdlg').close()};
+$('pf').onsubmit=async function(e){
+ e.preventDefault();var pw=$('pNew').value,name=pTarget;if(name!==me.name&&me.role!=='admin')return;$('pdlg').close();
+ if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))}))alert('Password updated for '+name+'.');
+};
+function renderUsers(){
+ $('ulist').innerHTML=users.map(function(u){var n=esc(u.name);
+  return '<tr><td>'+n+'</td><td><select data-r="'+n+'" aria-label="Role"><option value="admin"'+(u.role==='admin'?' selected':'')+'>Admin</option><option value="user"'+(u.role==='user'?' selected':'')+'>User</option></select></td>'+
+   '<td class="acts"><button type="button" data-p="'+n+'">Reset password</button> <button type="button" data-u="'+n+'">Delete</button></td></tr>'}).join('');
+}
+function admins(){return users.filter(function(u){return u.role==='admin'}).length}
+$('usersBtn').onclick=function(){if(me.role!=='admin')return;renderUsers();$('udlg').showModal()};
+$('ulist').onclick=function(e){
+ if(me.role!=='admin')return;var t=e.target,n;
+ if(n=t.getAttribute('data-p'))openPw(n,'New password for '+n);
+ else if(n=t.getAttribute('data-u')){
+  var u=users.filter(function(x){return x.name===n})[0];
+  if(n===me.name)return alert('You cannot delete the account you are signed in with.');
+  if(u.role==='admin'&&admins()<2)return alert('Keep at least one admin.');
+  if(confirm('Delete user '+n+'?'))mutate(function(s,f){f.users=f.users.filter(function(x){return x.name!==n})});
+ }
+};
+$('ulist').onchange=function(e){
+ if(me.role!=='admin')return;var n=e.target.getAttribute('data-r'),v=e.target.value;if(!n)return;
+ var u=users.filter(function(x){return x.name===n})[0];
+ if(u.role==='admin'&&v==='user'&&admins()<2){alert('Keep at least one admin.');return renderUsers()}
+ mutate(function(s,f){f.users.filter(function(x){return x.name===n})[0].role=v});
+};
+$('uf').onsubmit=async function(e){
+ e.preventDefault();if(me.role!=='admin')return;var n=$('un').value.trim(),r=$('ur').value,p=$('up').value;
+ if(await mutate(async function(s,f){
+  if(f.users.some(function(x){return x.name.toLowerCase()===n.toLowerCase()}))throw new Error('That username already exists.');
+  f.users.push(await makeUser(n,r,p))}))$('uf').reset();
+};
+$('tf').onsubmit=async function(e){
+ e.preventDefault();if(me.role!=='admin')return;var v=$('tn').value.trim(),old=tok;tok=v;
+ if(await mutate(function(s){s.token=v})){$('tf').reset();alert('Token saved.')}else tok=old;
+};
+connect();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>

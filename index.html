@@ -102,7 +102,7 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
    <label>Repeat password<input id="sp2" type="password" autocomplete="new-password" required></label>
    <button class="primary">Create encrypted database</button>
   </form>
-  <details id="rs">
+  <details id="rs" hidden>
    <summary>Repository settings</summary>
    <form id="cf">
     <label>GitHub owner<input id="co" placeholder="owner (leave empty to keep current)"></label>
@@ -136,6 +136,13 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
   </div>
  </main>
 </div>
+
+<dialog id="mdlg">
+ <form method="dialog">
+  <p id="mMsg" style="margin:0 0 6px;font-size:16px"></p>
+  <div class="foot"><button type="button" id="mNo">Cancel</button><button type="button" class="primary" id="mOk">OK</button></div>
+ </form>
+</dialog>
 
 <dialog id="dlg">
  <form id="f" method="dialog">
@@ -184,6 +191,17 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
     <div class="full foot" style="margin:0"><button class="primary">Add user</button></div>
    </form>
   </div>
+  <div class="box"><h3>Repository connection (this device)</h3>
+   <form id="cf2">
+    <div class="g">
+     <label>Owner<input id="co2" placeholder="leave empty to keep current"></label>
+     <label>Repository<input id="cr2" placeholder="leave empty to keep current"></label>
+     <label>Branch<input id="cb2" placeholder="main"></label>
+     <label>Read token (private repository only)<input id="ct2" type="password"></label>
+    </div>
+    <div class="foot"><button class="primary">Save connection</button></div>
+   </form>
+  </div>
   <div class="box"><h3>GitHub token</h3>
    <form id="tf">
     <label>Paste a new token to replace the saved one<input id="tn" type="password" required></label>
@@ -207,6 +225,12 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function fmt(d){if(!d)return '–';var p=d.split('-'),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+' '+m[+p[1]-1]+' '+p[0]}
 function late(o){return o.doStatus!=='yes'&&o.delDate&&(new Date(today)-new Date(o.delDate))/864e5>7}
 function find(i){return data.filter(function(x){return x.id===i})[0]}
+var mRes=null;
+function ask(msg,okText,single){return new Promise(function(res){mRes=res;$('mMsg').textContent=msg;$('mOk').textContent=okText||'OK';$('mNo').hidden=!!single;$('mdlg').showModal();$('mOk').focus()})}
+function note(msg){return ask(msg,'OK',true)}
+$('mOk').onclick=function(){var r=mRes;mRes=null;$('mdlg').close();if(r)r(true)};
+$('mNo').onclick=function(){$('mdlg').close()};
+$('mdlg').addEventListener('close',function(){if(mRes){var r=mRes;mRes=null;r(false)}});
 function setMsg(t){$('msg').textContent=t}
 
 /* ---------- encoding and crypto ---------- */
@@ -271,7 +295,7 @@ async function flush(){
   S=clone(base.state);users=base.file.users;
   pend.forEach(function(p){if(!p.wait){try{p.fn(S,{users:users})}catch(e){}}});
   data=S.orders;render();if($('udlg').open)renderUsers();
-  batch.forEach(function(b){var e=err||b.err;if(e&&!shown){shown=true;alert(e.message)}b.res(!e)});
+  batch.forEach(function(b){var e=err||b.err;if(e&&!shown){shown=true;note(e.message)}b.res(!e)});
   setMsg(err?'Not saved':'Saved '+stamp());
  }
  busy=false;
@@ -291,15 +315,18 @@ async function refresh(silent){
 async function connect(){
  $('lf').hidden=$('setup').hidden=true;$('aMsg').textContent='Connecting…';
  
- if(!cfg.owner||!cfg.repo){$('aMsg').textContent='Enter your GitHub repository below.';$('rs').open=true;return}
+ if(!cfg.owner||!cfg.repo){$('aMsg').textContent='This app is not linked to a repository yet.';$('rs').hidden=false;$('rs').open=true;return}
  try{
   var r=await getFile();
   if(!r){$('aMsg').textContent='No database yet. Create it with your first admin account.';$('setup').hidden=false;return}
   $('aMsg').textContent='Log in to continue.';$('lf').hidden=false;
- }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message;$('rs').open=true}
+ }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message}
 }
-$('cf').onsubmit=function(e){e.preventDefault();cfg={owner:$('co').value.trim()||cfg.owner,repo:$('cr').value.trim()||cfg.repo,branch:$('cb').value.trim()||cfg.branch||'main',token:$('ct').value.trim()||cfg.token};
- try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(x){}$('rs').open=false;connect()};
+function saveCfg(p,e){e.preventDefault();
+ cfg={owner:$('co'+p).value.trim()||cfg.owner,repo:$('cr'+p).value.trim()||cfg.repo,branch:$('cb'+p).value.trim()||cfg.branch||'main',token:$('ct'+p).value.trim()||cfg.token};
+ try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(x){}}
+$('cf').onsubmit=function(e){saveCfg('',e);$('rs').open=false;connect()};
+$('cf2').onsubmit=function(e){if(me.role!=='admin')return;saveCfg('2',e);$('cf2').reset();note('Connection saved on this device.');refresh(false)};
 $('lf').onsubmit=async function(e){
  e.preventDefault();$('aMsg').textContent='Checking…';
  try{
@@ -387,7 +414,7 @@ $('rows').onclick=function(e){
  if(id=t.getAttribute('data-e'))openForm(find(id));
  else if(id=t.getAttribute('data-do'))openStatus(id,'do');
  else if(id=t.getAttribute('data-inv'))openStatus(id,'inv');
- else if(id=t.getAttribute('data-x')){if(confirm('Delete this order?'))mutate(function(s){s.orders=s.orders.filter(function(x){return x.id!==id})})}
+ else if(id=t.getAttribute('data-x')){ask('Delete this order?','Delete').then(function(ok){if(ok)mutate(function(s){s.orders=s.orders.filter(function(x){return x.id!==id})})})}
 };
 $('csv').onclick=function(){
  var rows=[['Order no','Vessel','Order received','Delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date']]
@@ -402,7 +429,7 @@ $('myPw').onclick=function(){openPw(me.name,'Change my password')};
 $('pCancel').onclick=function(){$('pdlg').close()};
 $('pf').onsubmit=async function(e){
  e.preventDefault();var pw=$('pNew').value,name=pTarget;if(name!==me.name&&me.role!=='admin')return;$('pdlg').close();
- if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))}))alert('Password updated for '+name+'.');
+ if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))})) note('Password updated for '+name+'.');
 };
 function renderUsers(){
  $('ulist').innerHTML=users.map(function(u){var n=esc(u.name);
@@ -416,15 +443,15 @@ $('ulist').onclick=function(e){
  if(n=t.getAttribute('data-p'))openPw(n,'New password for '+n);
  else if(n=t.getAttribute('data-u')){
   var u=users.filter(function(x){return x.name===n})[0];
-  if(n===me.name)return alert('You cannot delete the account you are signed in with.');
-  if(u.role==='admin'&&admins()<2)return alert('Keep at least one admin.');
-  if(confirm('Delete user '+n+'?'))mutate(function(s,f){f.users=f.users.filter(function(x){return x.name!==n})});
+  if(n===me.name)return note('You cannot delete the account you are signed in with.');
+  if(u.role==='admin'&&admins()<2)return note('Keep at least one admin.');
+  ask('Delete user '+n+'?','Delete').then(function(ok){if(ok)mutate(function(s,f){f.users=f.users.filter(function(x){return x.name!==n})})});
  }
 };
 $('ulist').onchange=function(e){
  if(me.role!=='admin')return;var n=e.target.getAttribute('data-r'),v=e.target.value;if(!n)return;
  var u=users.filter(function(x){return x.name===n})[0];
- if(u.role==='admin'&&v==='user'&&admins()<2){alert('Keep at least one admin.');return renderUsers()}
+ if(u.role==='admin'&&v==='user'&&admins()<2){note('Keep at least one admin.');return renderUsers()}
  mutate(function(s,f){f.users.filter(function(x){return x.name===n})[0].role=v});
 };
 $('uf').onsubmit=async function(e){
@@ -435,7 +462,7 @@ $('uf').onsubmit=async function(e){
 };
 $('tf').onsubmit=async function(e){
  e.preventDefault();if(me.role!=='admin')return;var v=$('tn').value.trim(),old=tok;tok=v;
- if(await mutate(function(s){s.token=v})){$('tf').reset();alert('Token saved.')}else tok=old;
+ if(await mutate(function(s){s.token=v})){$('tf').reset();note('Token saved.')}else tok=old;
 };
 connect();
 })();

@@ -647,20 +647,20 @@ var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return 
 var cOrd={k:'orderNo',t:'Client PO number',h:'Client<br>PO number',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
 var cVes={k:'vessel',t:'Vessel',val:function(o){return o.vessel},html:function(o){return cut(o.vessel)}};
 var cCli={k:'client',t:'Client',val:function(o){return o.client},html:function(o){return cut(o.client)}};
-var ordCols=[cRef,cOrd,
- {k:'code',t:'Code',val:function(o){return o.code},html:function(o){return esc(o.code||'–')}},
+var ordCols=[
+ {k:'recv',t:'Received',h:'Received<br>date',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
+ cRef,cOrd,
  cVes,cCli,
  {k:'eu',t:'End user / Logistics',h:'End user /<br>Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
  {k:'pl',t:'Place of delivery',h:'Place of<br>delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
  {k:'cog',t:'COG',val:function(o){return o.cog},html:cogCell},
- {k:'recv',t:'Received',h:'Received<br>date',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
+ {k:'res',t:'Reservation',th:'mid',val:function(o){return o.reservation?'1':'0'},html:function(o){return okBox(o,'reservation','Reservation')}},
+ {k:'dec',t:'Declaration',th:'mid',val:function(o){return o.declaration?'1':'0'},html:function(o){return okBox(o,'declaration','Declaration')}},
  {k:'est',t:'Estimate delivery date',h:'Estimate<br>delivery',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
  {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
  {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
  {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
  {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
- {k:'res',t:'Reservation',th:'mid',val:function(o){return o.reservation?'1':'0'},html:function(o){return okBox(o,'reservation','Reservation')}},
- {k:'dec',t:'Declaration',th:'mid',val:function(o){return o.declaration?'1':'0'},html:function(o){return okBox(o,'declaration','Declaration')}},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,

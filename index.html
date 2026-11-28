@@ -221,6 +221,7 @@ th.mid,td.mid{text-align:center}
   <form id="lf" hidden>
    <label>Username<input id="lu" autocomplete="username" required></label>
    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+   <label class="chk"><input type="checkbox" id="lkeep"> Keep me logged in on this device</label>
    <button class="primary">Log in</button>
   </form>
   <form id="setup" hidden>
@@ -540,6 +541,25 @@ async function refresh(silent){
  }catch(e){setMsg('Offline: '+e.message)}
 }
 
+/* ---------- keep me logged in ----------
+   The password is never stored. This browser keeps only a locked (non-exportable) key made from it,
+   which stops working as soon as the password is changed or the user is deleted. */
+function remId(){return cfg.owner+'/'+cfg.repo+'@'+cfg.branch}
+function remStore(mode,act){return new Promise(function(res){
+ try{var q=indexedDB.open('vessel-tracker-login',1);
+  q.onupgradeneeded=function(){q.result.createObjectStore('s')};q.onerror=function(){res(null)};
+  q.onsuccess=function(){var db=q.result;try{var t=db.transaction('s',mode),r=act(t.objectStore('s'));
+   t.oncomplete=function(){db.close();res(r.result===undefined?true:r.result)};t.onabort=t.onerror=function(){db.close();res(null)}}catch(e){db.close();res(null)}};
+ }catch(e){res(null)}})}
+function remSave(v){return remStore('readwrite',function(st){return st.put(v,remId())})}
+function remGet(){return remStore('readonly',function(st){return st.get(remId())}).then(function(v){return v&&v.key?v:null})}
+function remDel(){return remStore('readwrite',function(st){return st.delete(remId())})}
+/* opens the database with a user's password key; used by both normal and automatic login */
+async function openAs(r,u,key){
+ dekRaw=await unseal(key,u.wk);await useKey();S=await decState(r.file);
+ me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';base={file:r.file,sha:r.sha,state:clone(S)};
+}
+
 /* ---------- login, setup, logout ---------- */
 async function connect(){
  $('lf').hidden=$('setup').hidden=true;$('aMsg').textContent='Connecting…';
@@ -548,6 +568,12 @@ async function connect(){
  try{
   var r=await getFile();
   if(!r){$('aMsg').textContent='No database yet. Create it with your first admin account.';$('setup').hidden=false;return}
+  var kept=await remGet();
+  if(kept){
+   var u=r.file.users.filter(function(x){return x.name===kept.name})[0];
+   if(u&&u.wk===kept.wk){try{await openAs(r,u,kept.key);enter();return}catch(x){me=null}}
+   await remDel(); // password changed or user removed: ask for the password again
+  }
   $('aMsg').textContent='Log in to continue.';$('lf').hidden=false;
  }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message}
 }
@@ -563,9 +589,9 @@ $('lf').onsubmit=async function(e){
   var n=$('lu').value.trim().toLowerCase();
   var u=r.file.users.filter(function(x){return x.name.toLowerCase()===n})[0];
   if(!u)throw new Error('bad');
-  dekRaw=await unseal(await kek($('lp').value,b64d(u.salt)),u.wk);
-  await useKey();S=await decState(r.file);
-  me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';base={file:r.file,sha:r.sha,state:clone(S)};
+  var key=await kek($('lp').value,b64d(u.salt));await openAs(r,u,key);
+  var keep=$('lkeep').checked,saved=keep?await remSave({name:u.name,wk:u.wk,key:key}):await remDel();
+  if(keep&&!saved)note('This browser could not remember your login (for example in private browsing). You will need to log in again next time.');
   $('lp').value='';enter();mutate(function(){},'Logged in');
  }catch(err){$('aMsg').textContent=(err instanceof TypeError||/^GitHub/.test(err.message))?'Cannot reach the repository: '+err.message:'Wrong username or password.'}
 };
@@ -582,7 +608,8 @@ $('setup').onsubmit=async function(e){
 };
 function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
-function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
+function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('lf').hidden=true;$('aMsg').textContent='Logging out…';
+ Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
 
 /* ---------- shared helpers ---------- */
@@ -1203,7 +1230,9 @@ $('myPw').onclick=function(){openPw(me.name,'Change my password')};
 $('pCancel').onclick=function(){$('pdlg').close()};
 $('pf').onsubmit=async function(e){
  e.preventDefault();var pw=$('pNew').value,name=pTarget;if(name!==me.name&&me.role!=='admin')return;$('pdlg').close();
- if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))},'Changed password for user '+name)) note('Password updated for '+name+'.');
+ if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))},'Changed password for user '+name)){
+  if(name===me.name&&await remGet()){var u=users.filter(function(x){return x.name===name})[0];await remSave({name:name,wk:u.wk,key:await kek(pw,b64d(u.salt))})} // stay logged in with the new password
+  note('Password updated for '+name+'.')}
 };
 function renderUsers(){
  $('ulist').innerHTML=users.map(function(u){var n=esc(u.name);

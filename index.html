@@ -117,6 +117,28 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
  td{white-space:normal}
  .ord,.ves,.st{white-space:nowrap}
 }
+
+.brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px}
+.hero .tab{border-radius:999px;padding:6px 16px;font-weight:650}
+.hero .tab.on{background:#fff;color:#4f46e5;border-color:#fff}
+.layout{display:block;padding:10px 0 0}
+.content{padding:0 14px 36px}
+.side{position:fixed;left:0;top:0;bottom:0;width:260px;min-height:0;z-index:30;transform:translateX(-105%);transition:transform .2s;border-radius:0 18px 18px 0;padding:18px 12px;overflow:auto;box-shadow:none}
+.side.open{transform:none;box-shadow:0 0 50px rgba(0,0,0,.35)}
+#scrim{position:fixed;inset:0;background:rgba(20,18,60,.45);z-index:20}
+.pfx{display:flex;align-items:center;margin-top:5px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.pfx i{font-style:normal;font-weight:700;padding-left:14px;color:var(--brand);font-size:15px}
+.pfx input{border:0;margin:0;border-radius:0;padding-left:2px;background:transparent}
+.ref{font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+.mini{padding:3px 10px;font-size:12.5px;border-radius:999px;color:var(--brand);border-color:var(--brand)}
+.cogsel{width:auto;max-width:170px;padding:4px 8px;font-size:13px}
+@media (min-width:761px){
+ td{padding:8px 8px}th{padding:9px 8px}
+ .dd{width:126px;padding:4px 6px;font-size:12.5px}
+ .ref{font-size:13px}
+ .ves{margin-left:6px}
+}
 </style>
 </head>
 <body>
@@ -152,26 +174,38 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
 
 <div id="app" hidden>
  <header class="hero"><div class="top">
-  <div><h1>Vessel Order Tracker</h1></div>
+  <div class="brand"><h1>Vessel Order Tracker</h1>
+   <div class="tabs"><button class="tab on" data-pg="orders">Orders</button><button class="tab" data-pg="cog">COG register</button></div></div>
   <div style="display:flex;gap:8px"><button id="csv">Export CSV</button><button class="primary" id="add">+ New order</button></div>
  </div></header>
  <div class="who">
+  <button id="menuBtn">☰ Filters</button>
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
   <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="myPw">My password</button><button id="logout">Log out</button>
  </div>
- <main class="layout">
-  <aside class="side" id="chips"></aside>
-  <section class="content">
-  <div class="bar"><input id="q" type="search" placeholder="Search order number, vessel or invoice number" aria-label="Search"></div>
-  <div class="list">
-   <table>
-    <thead><tr><th>#</th><th>Order</th><th>Order received</th><th>Delivery</th><th>DO with vessel chop</th><th>Invoice</th><th></th></tr></thead>
-    <tbody id="rows"></tbody>
-   </table>
-   <div class="empty" id="empty" hidden></div>
+ <aside class="side" id="chips"></aside><div id="scrim" hidden></div>
+ <main class="layout"><section class="content">
+  <div id="pgOrders">
+   <div class="bar"><input id="q" type="search" placeholder="Search ref, order number, vessel, COG or invoice number" aria-label="Search"></div>
+   <div class="list">
+    <table>
+     <thead><tr><th>Ref</th><th>Order</th><th>COG</th><th>Received</th><th>Est. date</th><th>Actual date</th><th>DO with vessel chop</th><th>Invoice</th><th></th></tr></thead>
+     <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden></div>
+   </div>
   </div>
-  </section>
- </main>
+  <div id="pgCog" hidden>
+   <div class="bar"><input id="cq" type="search" placeholder="Search COG number or vessel" aria-label="Search COG"></div>
+   <div class="list">
+    <table>
+     <thead><tr><th>COG number</th><th>Vessel</th><th>Registered</th><th>Linked orders</th><th></th></tr></thead>
+     <tbody id="cogRows"></tbody>
+    </table>
+    <div class="empty" id="cogEmpty" hidden></div>
+   </div>
+  </div>
+ </section></main>
 </div>
 
 <dialog id="mdlg">
@@ -186,12 +220,25 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
   <h2 id="ttl">New order</h2>
   <div class="g">
    <label>Order number<input id="orderNo" required placeholder="e.g. PO-2026-0451"></label>
-   <label>Vessel name<input id="vessel" required placeholder="e.g. MV Sarawak Star"></label>
+   <label>Vessel name<input id="vessel" list="vlist" required placeholder="e.g. MV Sarawak Star"></label>
    <label>Date order received<input id="recvDate" type="date" required></label>
   </div>
   <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
  </form>
 </dialog>
+
+<dialog id="cdlg">
+ <form id="cogf" method="dialog">
+  <h2 id="cTtl">Register COG</h2>
+  <div class="g">
+   <label class="full">COG number<span class="pfx"><i>CIPLCOG/</i><input id="cNo" required maxlength="40" placeholder="e.g. 0123"></span></label>
+   <label>Vessel name<input id="cVessel" list="vlist" required maxlength="80"></label>
+   <label>Date registered<input id="cDate" type="date" required></label>
+  </div>
+  <div class="foot"><button type="button" id="cogCancel">Cancel</button><button class="primary">Save COG</button></div>
+ </form>
+</dialog>
+<datalist id="vlist"></datalist>
 
 <dialog id="sdlg">
  <form id="sf" method="dialog">
@@ -280,7 +327,7 @@ async function kek(pw,salt){
 async function seal(key,bytes){var iv=rnd(12);var c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,bytes);return b64e(iv)+'.'+b64e(new Uint8Array(c))}
 async function unseal(key,str){var p=str.split('.');return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(p[0])},key,b64d(p[1])))}
 async function useKey(){dekKey=await crypto.subtle.importKey('raw',dekRaw,'AES-GCM',false,['encrypt','decrypt'])}
-async function decState(f){return JSON.parse(td.decode(await unseal(dekKey,f.data)))}
+async function decState(f){return fixState(JSON.parse(td.decode(await unseal(dekKey,f.data))))}
 async function makeUser(name,role,pw){var salt=rnd(16);return{name:name,role:role,salt:b64e(salt),wk:await seal(await kek(pw,salt),dekRaw)}}
 
 /* ---------- GitHub storage ---------- */
@@ -382,7 +429,7 @@ $('setup').onsubmit=async function(e){
  try{
   tok=$('st').value.trim();dekRaw=rnd(32);await useKey();
   var old=[];try{old=JSON.parse(localStorage.getItem(OLD)||'[]')}catch(x){}
-  S={orders:old,token:tok};users=[await makeUser(n,'admin',p)];
+  S=fixState({orders:old,token:tok});users=[await makeUser(n,'admin',p)];
   var f0={v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))};if(!await putFile(f0,null))throw new Error('The repository already has a data.json. Reload the page and log in.');
   base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
@@ -392,37 +439,83 @@ function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncU
 function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
 $('logout').onclick=logout;$('refresh').onclick=function(){refresh(false)};
 
-/* ---------- orders ---------- */
+/* ---------- orders and COG ---------- */
+var page='orders',cogEdit=null,cogOrder=null;
+function ncmp(x){return String(x||'').trim().toLowerCase()}
+function cogs(){return S.cogs||[]}
+function nextRef(s,recv){
+ var pre='VOT/FSS'+String(recv||today).slice(2,4)+'/',m=0;
+ s.orders.forEach(function(o){if(o.ref&&o.ref.indexOf(pre)===0){var n=parseInt(o.ref.slice(pre.length),10);if(n>m)m=n}});
+ return pre+String(m+1).padStart(4,'0');
+}
+/* older records get their running number once, in date order */
+function fixState(x){
+ x.orders=x.orders||[];x.cogs=x.cogs||[];
+ x.orders.filter(function(o){return !o.ref}).sort(function(a,b){return (a.recvDate||'').localeCompare(b.recvDate||'')||String(a.id).localeCompare(String(b.id))})
+  .forEach(function(o){o.ref=nextRef(x,o.recvDate)});
+ return x;
+}
 var F={all:['📋 All orders',function(){return true}],nodo:['📄 DO not returned',function(o){return o.doStatus!=='yes'}],pend:['🧾 Yet to invoice',function(o){return o.invStatus!=='done'}],done:['✅ Invoiced',function(o){return o.invStatus==='done'}]};
+
+function cogCell(o){
+ var vn=ncmp(o.vessel),opts=cogs().filter(function(c){return ncmp(c.vessel)===vn||c.no===o.cog});
+ if(!opts.length)return '<button class="mini" data-newcog="'+o.id+'">+ COG</button>';
+ return '<select class="cogsel" data-cog="'+o.id+'" aria-label="COG"><option value="">–</option>'+
+  opts.map(function(c){return '<option'+(c.no===o.cog?' selected':'')+'>'+esc(c.no)+'</option>'}).join('')+'</select>'+
+  (o.cog?' <button class="mini" data-gocog="'+esc(o.cog)+'" title="Open in COG register">↗</button>':'');
+}
 function render(){
  $('chips').innerHTML=Object.keys(F).map(function(k){return '<button class="chip c-'+k+(k===filter?' on':'')+'" data-f="'+k+'">'+F[k][0]+' <b>'+data.filter(F[k][1]).length+'</b></button>'}).join('');
  var q=$('q').value.trim().toLowerCase();
- var list=data.filter(F[filter][1]).filter(function(o){return !q||(o.orderNo+' '+o.vessel+' '+(o.invNo||'')).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.recvDate||'').localeCompare(a.recvDate||'')});
- $('rows').innerHTML=list.map(function(o,i){
+ var list=data.filter(F[filter][1]).filter(function(o){return !q||((o.ref||'')+' '+o.orderNo+' '+o.vessel+' '+(o.cog||'')+' '+(o.invNo||'')).toLowerCase().indexOf(q)>-1})
+  .sort(function(a,b){return (b.ref||'').localeCompare(a.ref||'')});
+ $('rows').innerHTML=list.map(function(o){
   var l=late(o);
   var d=o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="DO returned (click to update)">'+fmt(o.doDate)+' ▾</button>'
    :'<button class="st '+(l?'bad':'wait')+'" data-do="'+o.id+'" title="Click to update">'+(l?'Overdue':'Not returned')+' ▾</button>';
   var v=o.invStatus==='done'?'<button class="st ok" data-inv="'+o.id+'" title="Invoice date: '+fmt(o.invDate)+' (click to update)">'+(o.invNo?esc(o.invNo):'Invoiced')+' ▾</button>'
    :'<button class="st inv" data-inv="'+o.id+'" title="Click to update">Yet to invoice ▾</button>';
-  return '<tr class="'+(l?'late':'')+'"><td class="num" data-l="#"><div>'+(i+1)+'</div></td><td data-l="Order"><div><span class="ord">'+esc(o.orderNo)+'</span><span class="ves">'+esc(o.vessel)+'</span></div></td>'+
+  return '<tr class="'+(l?'late':'')+'"><td data-l="Ref"><div class="ref">'+esc(o.ref)+'</div></td>'+
+   '<td data-l="Order"><div><span class="ord">'+esc(o.orderNo)+'</span><span class="ves">'+esc(o.vessel)+'</span></div></td>'+
+   '<td data-l="COG"><div>'+cogCell(o)+'</div></td>'+
    '<td data-l="Received"><div>'+fmt(o.recvDate)+'</div></td>'+
-   '<td data-l="Delivery"><div><input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Delivery date"></div></td>'+
+   '<td data-l="Est. date"><div><input type="date" class="dd" data-ed="'+o.id+'" value="'+(o.estDate||'')+'" aria-label="Estimated date"></div></td>'+
+   '<td data-l="Actual date"><div><input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Actual date"></div></td>'+
    '<td data-l="DO"><div>'+d+'</div></td><td data-l="Invoice"><div>'+v+'</div></td>'+
    '<td class="acts"><button data-e="'+o.id+'">Edit</button> <button class="x" data-x="'+o.id+'" title="Delete" aria-label="Delete order">✕</button></td></tr>'}).join('');
  $('empty').hidden=list.length>0;
  $('empty').textContent=data.length?'No orders match this filter.':'Nothing here yet. Click “New order” to add your first one.';
+ renderCog();
 }
+function fillVessels(){
+ var seen={},out=[];
+ data.concat(cogs()).forEach(function(x){var n=(x.vessel||'').trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}});
+ $('vlist').innerHTML=out.sort().map(function(n){return '<option value="'+esc(n)+'">'}).join('');
+}
+
+/* pages and filter drawer */
+function openMenu(){$('chips').classList.add('open');$('scrim').hidden=false}
+function closeMenu(){$('chips').classList.remove('open');$('scrim').hidden=true}
+function showPage(p){
+ page=p;$('pgOrders').hidden=p!=='orders';$('pgCog').hidden=p!=='cog';$('menuBtn').hidden=p!=='orders';
+ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.getAttribute('data-pg')===p)});
+ $('add').textContent=p==='orders'?'+ New order':'+ Register COG';closeMenu();render();
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){showPage(b.getAttribute('data-pg'))}});
+$('menuBtn').onclick=openMenu;$('scrim').onclick=closeMenu;
+
+/* orders */
 function openForm(o){
- editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';
+ editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';fillVessels();
  $('orderNo').value=o?o.orderNo:'';$('vessel').value=o?o.vessel:'';$('recvDate').value=o?o.recvDate:today;
  $('dlg').showModal();$('orderNo').focus();
 }
-$('add').onclick=function(){openForm()};
+$('add').onclick=function(){if(page==='orders')openForm();else openCog(null)};
 $('cancel').onclick=function(){$('dlg').close()};
 $('f').onsubmit=async function(e){
  e.preventDefault();var v={orderNo:$('orderNo').value.trim(),vessel:$('vessel').value.trim(),recvDate:$('recvDate').value},id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));$('dlg').close();
  await mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0];
-  if(!o){o={id:nid,delDate:'',doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};s.orders.push(o)}
+  if(!o){o={id:nid,estDate:'',delDate:'',cog:'',doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};o.ref=nextRef(s,v.recvDate);s.orders.push(o)}
   Object.assign(o,v)});
 };
 function openStatus(id,kind){
@@ -441,22 +534,82 @@ $('sf').onsubmit=async function(e){
  await mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
   if(k==='do'){o.doStatus='yes';o.doDate=d}else{o.invStatus='done';o.invDate=d;o.invNo=n}});
 };
-$('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){filter=b.getAttribute('data-f');render()}};
+$('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){filter=b.getAttribute('data-f');closeMenu();render()}};
 $('q').oninput=render;
-$('rows').onchange=function(e){var id=e.target.getAttribute('data-dd'),v=e.target.value;
- if(id)mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(o)o.delDate=v})};
+function setField(id,k,v){mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(o)o[k]=v})}
+$('rows').onchange=function(e){
+ var t=e.target,id;
+ if(id=t.getAttribute('data-dd'))setField(id,'delDate',t.value);
+ else if(id=t.getAttribute('data-ed'))setField(id,'estDate',t.value);
+ else if(id=t.getAttribute('data-cog'))setField(id,'cog',t.value);
+};
 $('rows').onclick=function(e){
  var t=e.target,id;
  if(id=t.getAttribute('data-e'))openForm(find(id));
  else if(id=t.getAttribute('data-do'))openStatus(id,'do');
  else if(id=t.getAttribute('data-inv'))openStatus(id,'inv');
+ else if(id=t.getAttribute('data-newcog')){var o=find(id);openCog(null,{vessel:o.vessel,orderId:id})}
+ else if(id=t.getAttribute('data-gocog')){$('cq').value=id;showPage('cog')}
  else if(id=t.getAttribute('data-x')){ask('Delete this order?','Delete').then(function(ok){if(ok)mutate(function(s){s.orders=s.orders.filter(function(x){return x.id!==id})})})}
 };
+
+/* COG register */
+function renderCog(){
+ var q=$('cq').value.trim().toLowerCase(),used={};
+ data.forEach(function(o){if(o.cog)used[o.cog]=(used[o.cog]||0)+1});
+ var list=cogs().filter(function(c){return !q||(c.no+' '+c.vessel).toLowerCase().indexOf(q)>-1})
+  .sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||a.no.localeCompare(b.no)});
+ $('cogRows').innerHTML=list.map(function(c){var n=used[c.no]||0;
+  return '<tr><td data-l="COG number"><div><span class="ord">'+esc(c.no)+'</span></div></td><td data-l="Vessel"><div>'+esc(c.vessel)+'</div></td>'+
+   '<td data-l="Registered"><div>'+fmt(c.date)+'</div></td>'+
+   '<td data-l="Linked orders"><div>'+(n?'<button class="st inv" data-orders="'+esc(c.no)+'" title="Show these orders">'+n+' order'+(n>1?'s':'')+' ↗</button>':'–')+'</div></td>'+
+   '<td class="acts"><button data-ce="'+c.id+'">Edit</button> <button class="x" data-cx="'+c.id+'" title="Delete" aria-label="Delete COG">✕</button></td></tr>'}).join('');
+ $('cogEmpty').hidden=list.length>0;
+ $('cogEmpty').textContent=cogs().length?'No COG matches your search.':'No COG registered yet. Click “Register COG” to add one.';
+}
+function openCog(c,ctx){
+ cogEdit=c?c.id:null;cogOrder=(ctx&&ctx.orderId)||null;fillVessels();
+ $('cTtl').textContent=c?'Edit COG':'Register COG';
+ $('cNo').value=c?c.no.replace(/^CIPLCOG\//i,''):'';$('cVessel').value=c?c.vessel:((ctx&&ctx.vessel)||'');$('cDate').value=c?c.date:today;
+ $('cdlg').showModal();$('cNo').focus();
+}
+$('cogCancel').onclick=function(){$('cdlg').close()};
+$('cq').oninput=renderCog;
+$('cogf').onsubmit=async function(e){
+ e.preventDefault();
+ var suf=$('cNo').value.trim().replace(/^CIPLCOG\//i,'').trim();
+ if(!suf)return note('Please enter the COG number.');
+ var no='CIPLCOG/'+suf,v=$('cVessel').value.trim(),d=$('cDate').value,id=cogEdit,oid=cogOrder,nid=id||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+ if(cogs().some(function(c){return c.no.toLowerCase()===no.toLowerCase()&&c.id!==id}))return note('That COG number is already registered.');
+ $('cdlg').close();
+ await mutate(function(s){
+  var c=id&&s.cogs.filter(function(x){return x.id===id})[0],old=c&&c.no;
+  if(!c){c={id:nid};s.cogs.push(c)}
+  c.no=no;c.vessel=v;c.date=d;
+  if(old&&old!==no)s.orders.forEach(function(o){if(o.cog===old)o.cog=no});
+  if(oid){var o=s.orders.filter(function(x){return x.id===oid})[0];if(o)o.cog=no}
+ });
+};
+$('cogRows').onclick=function(e){
+ var t=e.target,id;
+ if(id=t.getAttribute('data-orders')){$('q').value=id;filter='all';showPage('orders')}
+ else if(id=t.getAttribute('data-ce')){openCog(cogs().filter(function(c){return c.id===id})[0])}
+ else if(id=t.getAttribute('data-cx')){
+  var c=cogs().filter(function(x){return x.id===id})[0],n=data.filter(function(o){return o.cog===c.no}).length;
+  ask('Delete '+c.no+'?'+(n?' It will be removed from '+n+' order'+(n>1?'s':'')+'.':''),'Delete').then(function(ok){
+   if(ok)mutate(function(s){s.cogs=s.cogs.filter(function(x){return x.id!==id});s.orders.forEach(function(o){if(o.cog===c.no)o.cog=''})})});
+ }
+};
 $('csv').onclick=function(){
- var rows=[['Order no','Vessel','Order received','Delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date']]
-  .concat(data.map(function(o){return [o.orderNo,o.vessel,o.recvDate,o.delDate,o.doStatus==='yes'?'Yes':'No',o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate]}));
- var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c||'').replace(/"/g,'""')+'"'}).join(',')}).join('\n');
- var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='orders-'+today+'.csv';a.click();
+ var rows;
+ if(page==='cog'){
+  rows=[['COG number','Vessel','Date registered','Linked orders']].concat(cogs().map(function(c){return [c.no,c.vessel,c.date,data.filter(function(o){return o.cog===c.no}).length]}));
+ }else{
+  rows=[['Ref','Order no','Vessel','COG','Order received','Est. date','Actual date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date']]
+   .concat(data.map(function(o){return [o.ref,o.orderNo,o.vessel,o.cog,o.recvDate,o.estDate,o.delDate,o.doStatus==='yes'?'Yes':'No',o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate]}));
+ }
+ var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=(page==='cog'?'cog-':'orders-')+today+'.csv';a.click();
 };
 
 /* ---------- passwords and admin ---------- */

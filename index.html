@@ -205,6 +205,11 @@ input.bad{border-color:var(--bad);outline:2px solid var(--bad)}
 input.plate{width:120px}
 td.wrapcell{white-space:normal;word-break:break-word}
 @media (max-width:760px){input.tm,input.plate{width:130px}label input.tm{width:100%}}
+#oHead th{white-space:nowrap;vertical-align:middle;line-height:1.3;letter-spacing:.2px;font-size:11.5px}
+th.mid,td.mid{text-align:center}
+@media (min-width:761px){#oHead th{padding:8px 5px}#rows td{padding:7px 5px}#rows .dw{gap:0}#rows .dw .dd{width:88px}#rows .cal{width:22px}#rows input.tm{width:54px}#rows input.plate{width:92px}#rows .rm:not(.plate){width:110px}#rows .cut{max-width:100px}#rows .acts button{padding:3px 8px}#rows .acts .x{padding:0}}
+.who .danger,.danger{color:var(--bad);border-color:var(--bad)}.danger:hover{background:var(--bad-bg)}
+.danger.solid,.danger.solid:hover{background:#e11d48;border-color:#e11d48;color:#fff}
 </style>
 </head>
 <body>
@@ -246,7 +251,7 @@ td.wrapcell{white-space:normal;word-break:break-word}
  </div></header>
  <div class="who">
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
-  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="myPw">My password</button><button id="logout">Log out</button>
+  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="wipeBtn" class="danger" hidden>Clear all data</button><button id="myPw">My password</button><button id="logout">Log out</button>
  </div>
  <main class="layout"><section class="content">
   <div id="pgOrders">
@@ -300,10 +305,11 @@ td.wrapcell{white-space:normal;word-break:break-word}
    <label>Client<input id="client" list="clist" required></label>
    <label>End user / Logistics<input id="endUser" list="eulist" required></label>
    <label>Place of delivery<input id="place" list="pllist" required></label>
-   <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
-   <label>Loading time (24-hour)<input id="oStart" class="tm" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off"></label>
-   <label>End time (24-hour)<input id="oEnd" class="tm" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off"></label>
+   <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Loading time<input id="oStart" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+   <label>End time<input id="oEnd" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
    <label class="full">Trailer number plate<input id="oPlate" maxlength="60" placeholder="e.g. QAA 1234"></label>
+   <div class="full chks"><label class="chk"><input type="checkbox" id="oRes"> Reservation</label><label class="chk"><input type="checkbox" id="oDec"> Declaration</label></div>
    <label class="full">COG<select id="ocog"></select></label>
   </div>
   <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
@@ -317,7 +323,7 @@ td.wrapcell{white-space:normal;word-break:break-word}
    <label>Code<input id="cCode" list="codelist" maxlength="10" placeholder="e.g. PEX"></label>
    <label>COG number (automatic)<input id="cNo" maxlength="48" placeholder="Enter a code first" autocomplete="off"></label>
    <label>Location (vessel)<input id="cVessel" list="vlist" required maxlength="80"></label>
-   <label>Date<span class="dw"><input type="text" class="dt" id="cDate" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Date<span class="dw"><input type="text" class="dt" id="cDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    <label>Attn<input id="cAttn"></label>
    <label>Port of<input id="cPort"></label>
    <label>Via<input id="cVia"></label>
@@ -346,12 +352,12 @@ td.wrapcell{white-space:normal;word-break:break-word}
    <label>Height<input id="kH" inputmode="decimal"></label>
    <label>Container weight (KG)<input id="kTare" inputmode="decimal"></label>
    <label>Gross weight (KG)<input id="kGross" inputmode="decimal"></label>
-   <label>Expiry date<span class="dw"><input type="text" class="dt" id="kExp" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Expiry date<span class="dw"><input type="text" class="dt" id="kExp" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    <label>Rental / Purchase<select id="kOwn"><option value="PURCHASE">Purchase</option><option value="RENTAL">Rental</option></select></label>
    <div class="full chks"><label class="chk"><input type="checkbox" id="kCoc"> COC checked</label><label class="chk"><input type="checkbox" id="kMpi"> MPI checked</label></div>
    <div class="full g" id="kHire" hidden>
-    <label>On-hire date<span class="dw"><input type="text" class="dt" id="kOn" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
-    <label>Off-hire date<span class="dw"><input type="text" class="dt" id="kOff" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+    <label>On-hire date<span class="dw"><input type="text" class="dt" id="kOn" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+    <label>Off-hire date<span class="dw"><input type="text" class="dt" id="kOff" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    </div>
   </div>
   <div class="foot"><button type="button" id="kCancel">Cancel</button><button class="primary">Save container</button></div>
@@ -365,9 +371,19 @@ td.wrapcell{white-space:normal;word-break:break-word}
   <h2 id="sTtl">Update status</h2>
   <div class="g">
    <label class="full" id="sNoWrap">Invoice number<input id="sNo" placeholder="optional"></label>
-   <label class="full"><span id="sDateLbl">Date</span><span class="dw"><input type="text" class="dt" id="sDate" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label class="full"><span id="sDateLbl">Date</span><span class="dw"><input type="text" class="dt" id="sDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
   </div>
   <div class="foot"><button type="button" id="sUndo">Set back to pending</button><button type="button" id="sCancel">Cancel</button><button class="primary" id="sSave">Save</button></div>
+ </form>
+</dialog>
+
+<dialog id="wdlg">
+ <form id="wf" method="dialog">
+  <h2>Clear all data</h2>
+  <p style="margin:0 0 14px">This removes <b>all orders, COGs, containers, team messages and history</b> for every user. User accounts are kept. It cannot be undone in this app.</p>
+  <label>Your admin password<input id="wPw" type="password" autocomplete="current-password" required></label>
+  <p id="wMsg" role="alert" style="color:var(--bad);margin:10px 0 0;font-weight:600"></p>
+  <div class="foot"><button type="button" id="wCancel">Back</button><button class="danger solid" id="wGo">Clear all data</button></div>
  </form>
 </dialog>
 
@@ -564,7 +580,7 @@ $('setup').onsubmit=async function(e){
   base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();mutate(function(){},'Created the database');
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
-function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=me.role!=='admin'}
+function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
 function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
@@ -611,7 +627,7 @@ function cxClick(e){
  if(v=t.getAttribute('data-rs')){p=v.split(':');cancelRec(p[0],p.slice(1).join(':'),false);return true}
  return false;
 }
-function cxBtn(kind,o){return o.cancelled?'<button data-rs="'+kind+':'+o.id+'">Restore</button>':'<button class="cxb" data-cx="'+kind+':'+o.id+'">Cancel</button>'}
+function cxBtn(kind,o){return o.cancelled?'<button data-rs="'+kind+':'+o.id+'">Restore</button>':'<button class="x" data-cx="'+kind+':'+o.id+'" title="Cancel '+KIND[kind][1]+'" aria-label="Cancel '+KIND[kind][1]+'">✕</button>'}
 function cut(v){return '<span class="cut" title="'+esc(v)+'">'+esc(v)+'</span>'}
 function rmIn(id,f,val,attr){return '<input class="rm" '+attr+'="'+id+'" data-f="'+f+'" value="'+esc(val||'')+'" placeholder="Remarks" aria-label="Remarks">'}
 function cogCell(o){
@@ -628,21 +644,23 @@ function invBtn(o){if(o.cancelled)return '–';return o.invStatus==='done'?'<but
 
 /* column definitions: k = sort key, val = value used for sorting, html = cell content */
 var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return '<span class="ref">'+esc(o.ref)+'</span>'}};
-var cOrd={k:'orderNo',t:'Client PO number',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
+var cOrd={k:'orderNo',t:'Client PO number',h:'Client<br>PO number',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
 var cVes={k:'vessel',t:'Vessel',val:function(o){return o.vessel},html:function(o){return cut(o.vessel)}};
 var cCli={k:'client',t:'Client',val:function(o){return o.client},html:function(o){return cut(o.client)}};
 var ordCols=[cRef,cOrd,
  {k:'code',t:'Code',val:function(o){return o.code},html:function(o){return esc(o.code||'–')}},
  cVes,cCli,
- {k:'eu',t:'End user / Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
- {k:'pl',t:'Place of delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
+ {k:'eu',t:'End user / Logistics',h:'End user /<br>Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
+ {k:'pl',t:'Place of delivery',h:'Place of<br>delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
  {k:'cog',t:'COG',val:function(o){return o.cog},html:cogCell},
- {k:'recv',t:'Received',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
- {k:'est',t:'Estimate delivery date',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
- {k:'act',t:'Actual delivery date',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
- {k:'ls',t:'Loading time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
- {k:'le',t:'End time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
- {k:'tp',t:'Trailer number plate',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
+ {k:'recv',t:'Received',h:'Received<br>date',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
+ {k:'est',t:'Estimate delivery date',h:'Estimate<br>delivery',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
+ {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
+ {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
+ {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
+ {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
+ {k:'res',t:'Reservation',th:'mid',val:function(o){return o.reservation?'1':'0'},html:function(o){return okBox(o,'reservation','Reservation')}},
+ {k:'dec',t:'Declaration',th:'mid',val:function(o){return o.declaration?'1':'0'},html:function(o){return okBox(o,'declaration','Declaration')}},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,
@@ -658,9 +676,9 @@ function sortRows(list,cols,st){
   return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})*st.d});
 }
 function drawTable(head,body,cols,st,list,rowCls){
- head.innerHTML='<tr>'+cols.map(function(c){return c.val?'<th class="srt" data-sort="'+c.k+'" title="Click to sort">'+c.t+(st.k===c.k?(st.d>0?' ▲':' ▼'):'')+'</th>':'<th>'+c.t+'</th>'}).join('')+'</tr>';
+ head.innerHTML='<tr>'+cols.map(function(c){var h=head.id==='oHead'&&c.h||c.t,m=c.th?' '+c.th:'';return c.val?'<th class="srt'+m+'" data-sort="'+c.k+'" title="Click to sort">'+h+(st.k===c.k?(st.d>0?' ▲':' ▼'):'')+'</th>':'<th>'+h+'</th>'}).join('')+'</tr>';
  body.innerHTML=list.map(function(o){return '<tr class="'+(rowCls?rowCls(o):'')+'">'+cols.map(function(c){
-  return c.cls?'<td class="'+c.cls+'">'+c.html(o)+'</td>':'<td data-l="'+c.t+'"><div>'+c.html(o)+'</div></td>'}).join('')+'</tr>'}).join('');
+  return c.cls?'<td class="'+c.cls+'">'+c.html(o)+'</td>':'<td'+(c.th?' class="'+c.th+'"':'')+' data-l="'+c.t+'"><div>'+c.html(o)+'</div></td>'}).join('')+'</tr>'}).join('');
 }
 [['oHead','orders'],['tHead','trk'],['cHead','cog'],['kHead','cont'],['hHead','hist']].forEach(function(a){
  $(a[0]).onclick=function(e){var th=e.target.closest('[data-sort]');if(!th)return;
@@ -695,7 +713,7 @@ function fillVessels(){
 }
 
 /* ---------- date and time typing ---------- */
-var DATE_MSG='Please type a valid date as DD/MM/YYYY.',TIME_MSG='Please type a valid 24-hour time as HH:MM, for example 08:30 or 17:45.';
+var DATE_MSG='Please type a valid date.',TIME_MSG='Please type a valid time.';
 var CODE_OK=/^[A-Z0-9]{0,9}[A-Z]$/,CODE_MSG='Please enter a code using letters (numbers allowed, but it must end with a letter), with no spaces. Example: PEX';
 function pad2(x){return ('0'+x).slice(-2)}
 function parseD(v){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(String(v||'').trim());if(!m)return '';
@@ -739,11 +757,12 @@ function dset(id,iso){var t=$(id);t.value=iso?dmy(iso):'';t.setCustomValidity(''
 function dget(id){return parseD($(id).value)}
 function tset(id,v){var t=$(id);t.value=v||'';t.setCustomValidity('');t.classList.remove('bad')}
 function tget(id){return parseT($(id).value)}
-function dateIn(iso,attr,label){return '<span class="dw"><input type="text" class="dt dd" '+attr+' value="'+dmy(iso)+'" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" aria-label="'+label+'"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span>'}
-function tmIn(o,f,label){return '<input type="text" class="tm" data-tm="'+o.id+'" data-f="'+f+'" value="'+esc(o[f]||'')+'" placeholder="HH:MM" maxlength="5" inputmode="numeric" autocomplete="off" aria-label="'+label+'">'}
+function dateIn(iso,attr,label){return '<span class="dw"><input type="text" class="dt dd" '+attr+' value="'+dmy(iso)+'" maxlength="10" inputmode="numeric" autocomplete="off" aria-label="'+label+'"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span>'}
+function okBox(o,f,label){return '<input type="checkbox" class="cb" data-ok="'+o.id+'" data-f="'+f+'"'+(o[f]?' checked':'')+' aria-label="'+label+'">'}
+function tmIn(o,f,label){return '<input type="text" class="tm" data-tm="'+o.id+'" data-f="'+f+'" value="'+esc(o[f]||'')+'" maxlength="5" inputmode="numeric" autocomplete="off" aria-label="'+label+'">'}
 
 /* ---------- activity history ---------- */
-var OLBL={orderNo:'Client PO number',code:'Code',vessel:'Vessel',client:'Client',endUser:'End user / Logistics',place:'Place of delivery',recvDate:'Order received',estDate:'Estimate delivery date',delDate:'Actual delivery date',loadStart:'Loading time',loadEnd:'End time',trailer:'Trailer number plate',cog:'COG',remarks:'Remarks',trkRemarks:'Tracker remarks'};
+var OLBL={orderNo:'Client PO number',code:'Code',vessel:'Vessel',client:'Client',endUser:'End user / Logistics',place:'Place of delivery',recvDate:'Order received',estDate:'Estimate delivery date',delDate:'Actual delivery date',reservation:'Reservation',declaration:'Declaration',loadStart:'Loading time',loadEnd:'End time',trailer:'Trailer number plate',cog:'COG',remarks:'Remarks',trkRemarks:'Tracker remarks'};
 var CLBL={no:'COG number',vessel:'Vessel',date:'Date',attn:'Attn',portOf:'Port of',via:'Via',ref:'Ref',preparedBy:'Prepared by',remarks:'Remarks',sign:'Chop & signature',items:'Items'};
 var KLBL={serial:'Serial number',type:'Type',unit:'Size unit',l:'Length',w:'Width',h:'Height',tare:'Container weight',gross:'Gross weight',expiry:'Expiry date',own:'Rental / Purchase',coc:'COC checked',mpi:'MPI checked',onHire:'On-hire date',offHire:'Off-hire date',remarks:'Remarks'};
 function shown(v){if(v===true)return 'Yes';if(v===false)return 'No';v=String(v==null?'':v);if(!v)return '(empty)';return /^\d{4}-\d\d-\d\d$/.test(v)?dmy(v):v}
@@ -785,7 +804,7 @@ function openForm(o){
  editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';fillVessels();
  $('orderNo').value=o?o.orderNo:'';$('vessel').value=o?o.vessel:'';$('client').value=o?(o.client||''):'';
  $('endUser').value=o?(o.endUser||''):'';$('place').value=o?(o.place||''):'';dset('recvDate',o?o.recvDate:today);
- $('oCode').value=o?(o.code||''):'';$('oCode').required=!o;tset('oStart',o?o.loadStart:'');tset('oEnd',o?o.loadEnd:'');$('oPlate').value=o?(o.trailer||''):'';
+ $('oCode').value=o?(o.code||''):'';$('oCode').required=!o;tset('oStart',o?o.loadStart:'');tset('oEnd',o?o.loadEnd:'');$('oPlate').value=o?(o.trailer||''):'';$('oRes').checked=!!(o&&o.reservation);$('oDec').checked=!!(o&&o.declaration);
  fillOcog(o?(o.cog||''):'');
  $('dlg').showModal();$('orderNo').focus();
 }
@@ -797,7 +816,7 @@ $('f').onsubmit=function(e){
  if(code&&!CODE_OK.test(code))return note(CODE_MSG);
  if(isNew&&!code)return note('Please enter the code first. It is needed for the COG number.');
  var v={orderNo:UC($('orderNo').value.trim()),code:code,vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:dget('recvDate'),
-  loadStart:tget('oStart'),loadEnd:tget('oEnd'),trailer:UC($('oPlate').value.trim()),cog:isNew?'':cg};
+  loadStart:tget('oStart'),loadEnd:tget('oEnd'),trailer:UC($('oPlate').value.trim()),reservation:$('oRes').checked,declaration:$('oDec').checked,cog:isNew?'':cg};
  var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),t='';$('dlg').close();
  mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0],added=!o;
   if(!o){o={id:nid,estDate:'',delDate:'',remarks:'',trkRemarks:'',cancelled:false,doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};o.ref=nextRef(s,v.recvDate);s.orders.push(o)}
@@ -831,6 +850,7 @@ function fieldChange(e){
  else if(t.classList.contains('tm')){if(!t.validity.valid){warn(TIME_MSG);return}v=parseT(t.value)}
  if(id=t.getAttribute('data-dd'))setField(id,'delDate',v);
  else if(id=t.getAttribute('data-ed'))setField(id,'estDate',v);
+ else if(id=t.getAttribute('data-ok'))setField(id,t.getAttribute('data-f'),t.checked);
  else if(id=t.getAttribute('data-tm'))setField(id,t.getAttribute('data-f'),v);
  else if(id=t.getAttribute('data-cog'))setField(id,'cog',t.value);
  else if(id=t.getAttribute('data-rm'))setField(id,t.getAttribute('data-f'),UC(t.value.trim()));
@@ -1173,8 +1193,8 @@ $('csv').onclick=function(){
  if(page==='trk')return csvOut([['Ref','Client PO number','Vessel','Client','Actual delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date','Remarks','Cancelled']].concat(data.map(function(o){
   return [o.ref,o.orderNo,o.vessel,o.client,o.delDate,yn(o.doStatus==='yes'),o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate,o.trkRemarks,yn(o.cancelled)]})),'do-invoice');
  if(page==='hist')return csvOut([['Date and time','User','Activity']].concat(logs().slice().reverse().map(function(h){return [when(h.at),h.by,h.text]})),'history');
- csvOut([['Ref','Client PO number','Code','Vessel','Client','End user / Logistics','Place of delivery','COG','Order received','Estimate delivery date','Actual delivery date','Loading time','End time','Trailer number plate','Remarks','Cancelled']].concat(data.map(function(o){
-  return [o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.recvDate,o.estDate,o.delDate,o.loadStart,o.loadEnd,o.trailer,o.remarks,yn(o.cancelled)]})),'orders');
+ csvOut([['Ref','Client PO number','Code','Vessel','Client','End user / Logistics','Place of delivery','COG','Order received','Estimate delivery date','Actual delivery date','Loading time','End time','Trailer number plate','Reservation','Declaration','Remarks','Cancelled']].concat(data.map(function(o){
+  return [o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.recvDate,o.estDate,o.delDate,o.loadStart,o.loadEnd,o.trailer,yn(o.reservation),yn(o.declaration),o.remarks,yn(o.cancelled)]})),'orders');
 };
 
 /* ---------- passwords and admin ---------- */
@@ -1217,6 +1237,25 @@ $('uf').onsubmit=async function(e){
 $('tf').onsubmit=async function(e){
  e.preventDefault();if(me.role!=='admin')return;var v=$('tn').value.trim(),old=tok;tok=v;
  if(await mutate(function(s){s.token=v},'Replaced the GitHub token')){$('tf').reset();note('Token saved.')}else tok=old;
+};
+/* ---------- clear all data: admins only, password checked against the saved account ---------- */
+async function adminCheck(list,pw){
+ var u=list.filter(function(x){return x.name===me.name})[0];
+ if(!u||u.role!=='admin')throw new Error('Only an admin can clear the data.');
+ try{await unseal(await kek(pw,b64d(u.salt)),u.wk)}catch(e){throw new Error('Wrong password.')}
+}
+$('wipeBtn').onclick=function(){if(me.role!=='admin')return;$('wf').reset();$('wMsg').textContent='';$('wdlg').showModal();$('wPw').focus()};
+$('wCancel').onclick=function(){$('wdlg').close()};
+$('wdlg').addEventListener('close',function(){$('wPw').value=''});
+$('wf').onsubmit=async function(e){
+ e.preventDefault();if(me.role!=='admin'||$('wGo').disabled)return;var pw=$('wPw').value;
+ $('wGo').disabled=true;$('wMsg').textContent='';
+ try{await adminCheck(users,pw)}catch(x){$('wMsg').textContent=x.message;$('wGo').disabled=false;return}
+ $('wdlg').close();
+ var ok=await mutate(async function(s,f){await adminCheck(f.users,pw); // checked again against the latest saved accounts
+  s.orders=[];s.cogs=[];s.containers=[];s.chat=[];s.log=[]},'Cleared all data');
+ $('wGo').disabled=false;
+ if(ok){trkF=null;replyTo=null;setReply(null);['q','tq','cq','kq','hq'].forEach(function(i){$(i).value=''});render();note('All data has been cleared.')}
 };
 connect();
 })();

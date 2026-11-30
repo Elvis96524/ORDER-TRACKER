@@ -248,7 +248,7 @@ th.mid,td.mid{text-align:center}
  <header class="hero"><div class="top">
   <div class="brand"><h1>Vessel Order Tracker</h1>
    <div class="tabs"><button class="tab on" data-pg="orders">Orders</button><button class="tab" data-pg="trk">DO &amp; Invoice tracker</button><button class="tab" data-pg="cog">COG register</button><button class="tab" data-pg="cont">Containers</button><button class="tab" data-pg="hist">History</button></div></div>
-  <div style="display:flex;gap:8px"><button id="csv">Export CSV</button><button class="primary" id="add">+ New order</button></div>
+  <div style="display:flex;gap:8px"><button class="primary" id="add">+ New order</button></div>
  </div></header>
  <div class="who">
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
@@ -643,8 +643,10 @@ var F={nodo:['📄 DO not returned',function(o){return !o.cancelled&&o.doStatus!
 /* cancel / restore (records are never deleted) */
 var KIND={o:['orders','order'],c:['cogs','COG'],k:['containers','container']};
 function cancelRec(kind,id,flag){
- var K=KIND[kind],go=function(){var t='';mutate(function(s){t='';var r=(s[K[0]]||[]).filter(function(x){return x.id===id})[0];
-  if(r){r.cancelled=flag;t=(flag?'Cancelled ':'Restored ')+K[1]+' '+(kind==='o'?oName(r):(r.no||r.serial))}},function(){return t})};
+ var K=KIND[kind],check=function(list){var r=(list||[]).filter(function(x){return x.id===id})[0];return kind==='k'&&!flag&&r?hireProblem(list,Object.assign({},r,{cancelled:false})):''};
+ var go=function(){var bad=check(S[K[0]]);if(bad)return note(bad);var t='';mutate(function(s){t='';var p=check(s[K[0]]);if(p)throw new Error(p);
+  var r=(s[K[0]]||[]).filter(function(x){return x.id===id})[0];
+  if(r){r.cancelled=flag;t=(flag?'Cancelled ':'Restored ')+K[1]+' '+(kind==='o'?oName(r):kind==='k'?kName(r):r.no)}},function(){return t})};
  if(!flag)return go();
  ask('Cancel this '+K[1]+'? It stays in the list marked CANCELLED and can be restored.','Cancel '+K[1]).then(function(ok){if(ok)go()});
 }
@@ -736,7 +738,7 @@ function fillVessels(){
  fillList('eulist',uniq(data.map(function(x){return x.endUser})));
  fillList('pllist',uniq(data.map(function(x){return x.place})));
  fillList('codelist',uniq(data.concat(cogs()).map(function(x){return x.code})));
- fillList('snlist',conts().filter(function(k){return !k.cancelled}).map(function(k){return k.serial}));
+ fillList('snlist',uniq(conts().filter(function(k){return !k.cancelled}).map(function(k){return k.serial})));
 }
 
 /* ---------- date and time typing ---------- */
@@ -927,12 +929,18 @@ function itemRow(it){
 }
 /* choosing a registered container fills in its details (sizes converted to metres) */
 function fillFromContainer(tr){
- var sn=ncmp(tr.querySelector('[data-k="sno"]').value),k=conts().filter(function(x){return !x.cancelled&&ncmp(x.serial)===sn})[0];if(!k)return;
+ var k=pickCont(tr.querySelector('[data-k="sno"]').value,dget('cDate')||today);if(!k){delete tr.dataset.k;return}
+ if(tr.dataset.k&&tr.dataset.k!==k.id){tr.querySelector('[data-k="cw"]').value='';tr.querySelector('[data-k="gw"]').value=''}
+ tr.dataset.k=k.id;
  var set=function(key,val){tr.querySelector('[data-k="'+key+'"]').value=val},f=k.unit==='ft'?0.3048:1,m=function(v){return num(v)?(num(v)*f).toFixed(2):''};
  set('desc',(k.type?k.type+' ':'')+'CONTAINER');set('qty','1');set('uom','UNIT');set('l',m(k.l));set('w',m(k.w));set('h',m(k.h));
  if(num(k.tare))set('cw',String(num(k.tare)));
  if(num(k.gross))set('gw',String(num(k.gross)));
 }
+function refillByDate(){var d=dget('cDate');if(!d)return;
+ Array.prototype.forEach.call($('cItems').querySelectorAll('tr[data-k]'),function(tr){var k=pickCont(tr.querySelector('[data-k="sno"]').value,d);
+  if(k&&k.id!==tr.dataset.k){fillFromContainer(tr);calcRow(tr)}})}
+$('cDate').addEventListener('change',refillByDate);
 function readItems(){
  var rows=Array.prototype.map.call($('cItems').querySelectorAll('tr'),function(tr){var it={};IK.forEach(function(k){it[k]=tr.querySelector('[data-k="'+k+'"]').value.trim()});
   ['sno','desc','uom'].forEach(function(k){it[k]=UC(it[k])});return it})
@@ -1004,13 +1012,42 @@ $('cogRows').onclick=function(e){
 };
 
 /* ---------- containers ---------- */
+/* A rental container may be registered once for each hire period; the periods must not overlap.
+   A blank off-hire date means it is still on hire. Purchased containers keep a unique serial number.
+   Cancelled rental records are ignored. Returns the reason a record is not allowed, or ''. */
+function hireProblem(list,c){
+ var same=(list||[]).filter(function(x){return x.id!==c.id&&ncmp(x.serial)===ncmp(c.serial)});
+ if(c.own!=='RENTAL')return same.some(function(x){return !x.cancelled||x.own!=='RENTAL'})?'That serial number is already registered. A purchased container must have a unique serial number.':'';
+ if(c.cancelled)return '';
+ var act=same.filter(function(x){return !x.cancelled});
+ if(act.some(function(x){return x.own!=='RENTAL'}))return 'That serial number is already registered as a purchased container.';
+ if(c.onHire&&c.offHire&&c.offHire<c.onHire)return 'The off-hire date cannot be before the on-hire date.';
+ if(!act.length)return '';
+ if(!c.onHire)return c.serial+' has another hire record, so please enter the on-hire date.';
+ for(var i=0;i<act.length;i++){var x=act[i];
+  if(!x.onHire)return 'The other record for '+c.serial+' has no on-hire date. Please add it to that record first.';
+  // returning and hiring again on the same day is allowed
+  if(c.onHire===x.onHire||(c.onHire<(x.offHire||'9999-12-31')&&x.onHire<(c.offHire||'9999-12-31'))){
+   if(!x.offHire&&c.onHire>=x.onHire)return c.serial+' is still on hire since '+dmy(x.onHire)+'. Please enter that off-hire date first.';
+   return 'These dates overlap another hire of '+c.serial+' ('+dmy(x.onHire)+' to '+(x.offHire?dmy(x.offHire):'still on hire')+').';
+  }
+ }
+ return '';
+}
+/* the record to use for a serial number on a given date: the hire covering it, otherwise the latest hire */
+function pickCont(serial,date){
+ var l=conts().filter(function(x){return !x.cancelled&&ncmp(x.serial)===ncmp(serial)})
+  .sort(function(a,b){return (b.onHire||'').localeCompare(a.onHire||'')});
+ return l.filter(function(x){return x.onHire&&x.onHire<=date&&(!x.offHire||date<=x.offHire)})[0]||l[0];
+}
+function kName(k){return k.serial+(k.own==='RENTAL'&&k.onHire?' (hire from '+dmy(k.onHire)+')':'')}
 function expHtml(d){if(!d)return '–';var n=Math.floor((new Date(d)-new Date(today))/864e5);return '<span class="'+(n<0?'expb':(n<=30?'expw':''))+'">'+fmt(d)+(n<0?' · EXPIRED':'')+'</span>'}
 function dimTxt(k){return [k.l,k.w,k.h].map(function(x){return x||'?'}).join(' × ')+' '+(k.unit||'m')}
 function kChk(k,f){return '<input type="checkbox" class="cb" data-kc="'+f+'" data-id="'+k.id+'"'+(k[f]?' checked':'')+' aria-label="'+f.toUpperCase()+' checked">'}
 function kDate(k,f){return k.own==='RENTAL'?dateIn(k[f],'data-kd="'+f+'" data-id="'+k.id+'"',KLBL[f]):'–'}
 var kCols=[
  {k:'type',t:'Type',val:function(k){return String(rank(k.type))+k.type},html:function(k){return esc(k.type)}},
- {k:'serial',t:'Serial no.',val:function(k){return k.serial},html:function(k){return '<span class="ord">'+esc(k.serial)+'</span>'+(k.cancelled?' <span class="st bad">CANCELLED</span>':'')}},
+ {k:'serial',t:'Serial no.',val:function(k){return k.serial+' '+(k.onHire||'')},html:function(k){return '<span class="ord">'+esc(k.serial)+'</span>'+(k.cancelled?' <span class="st bad">CANCELLED</span>':'')}},
  {k:'size',t:'L × W × H',val:function(k){return (num(k.l)*num(k.w)*num(k.h)).toFixed(3).padStart(12,'0')},html:function(k){return dimTxt(k)}},
  {k:'tare',t:'Container wt (KG)',val:function(k){return String(num(k.tare)).padStart(9,'0')},html:function(k){return k.tare?fnum(num(k.tare),0):'–'}},
  {k:'gross',t:'Gross weight (KG)',val:function(k){return String(num(k.gross)).padStart(9,'0')},html:function(k){return k.gross?fnum(num(k.gross),0):'–'}},
@@ -1042,18 +1079,24 @@ $('kOwn').onchange=function(){var r=$('kOwn').value==='RENTAL';$('kHire').hidden
 $('kCancel').onclick=function(){$('kdlg').close()};
 $('kf').onsubmit=function(e){
  e.preventDefault();var sn=UC($('kSerial').value.trim()),id=contEdit,nid=id||('k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
- if(conts().some(function(c){return ncmp(c.serial)===ncmp(sn)&&c.id!==id}))return note('That serial number is already registered.');
  var rent=$('kOwn').value==='RENTAL';
  var v={serial:sn,type:UC($('kType').value.trim()),unit:$('kUnit').value,l:$('kL').value.trim(),w:$('kW').value.trim(),h:$('kH').value.trim(),tare:$('kTare').value.trim(),gross:$('kGross').value.trim(),
   expiry:dget('kExp'),own:$('kOwn').value,coc:$('kCoc').checked,mpi:$('kMpi').checked,onHire:rent?dget('kOn'):'',offHire:rent?dget('kOff'):''};
+ var old=conts().filter(function(x){return x.id===id})[0],cand=Object.assign({id:nid,cancelled:!!(old&&old.cancelled)},v),bad=hireProblem(conts(),cand);
+ if(bad)return note(bad);
  $('kdlg').close();
  var t='';
  mutate(function(s){s.containers=s.containers||[];var k=id&&s.containers.filter(function(x){return x.id===id})[0],added=!k;
+  var p=hireProblem(s.containers,Object.assign({},cand,{cancelled:!!(k&&k.cancelled)}));if(p)throw new Error(p);
   if(!k){k={id:nid,remarks:'',cancelled:false};s.containers.push(k)}var ch=changes(k,v,KLBL);Object.assign(k,v);
-  t=added?'Registered container '+k.serial:(ch?'Edited container '+k.serial+': '+ch:'')},function(){return t});
+  t=added?'Registered container '+kName(k):(ch?'Edited container '+kName(k)+': '+ch:'')},function(){return t});
 };
-function setCont(id,k,v){var t='';mutate(function(s){t='';var r=(s.containers||[]).filter(function(x){return x.id===id})[0];if(!r||(r[k]||'')===(v||''))return;
- r[k]=v;t='Container '+r.serial+': '+KLBL[k]+' → '+shown(v)},function(){return t})}
+function setCont(id,k,v){
+ var hire=k==='onHire'||k==='offHire',change={};change[k]=v;
+ if(hire){var cur=conts().filter(function(x){return x.id===id})[0],bad=cur&&hireProblem(conts(),Object.assign({},cur,change));if(bad)return warn(bad)}
+ var t='';mutate(function(s){t='';var r=(s.containers||[]).filter(function(x){return x.id===id})[0];if(!r||(r[k]||'')===(v||''))return;
+ if(hire){var p=hireProblem(s.containers,Object.assign({},r,change));if(p)throw new Error(p)}
+ var name=kName(r);r[k]=v;t='Container '+name+': '+KLBL[k]+' → '+shown(v)},function(){return t})}
 $('kRows').onchange=function(e){
  var t=e.target,id,f;
  if(f=t.getAttribute('data-kc'))setCont(t.getAttribute('data-id'),f,t.checked);
@@ -1205,24 +1248,6 @@ document.addEventListener('input',function(e){
  var u=t.value.toUpperCase();if(u===t.value)return;
  var a=t.selectionStart,z=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,z)}catch(x){}
 },true);
-
-/* ---------- CSV export ---------- */
-function csvOut(rows,name){
- var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
- var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name+'-'+today+'.csv';a.click();
-}
-$('csv').onclick=function(){
- var yn=function(x){return x?'Yes':'No'};
- if(page==='cont')return csvOut([['Type','Serial no','Size','Unit','Container weight KG','Gross weight KG','Expiry date','COC checked','MPI checked','Rental / Purchase','On-hire','Off-hire','Remarks','Cancelled']].concat(conts().map(function(k){
-  return [k.type,k.serial,[k.l,k.w,k.h].join(' x '),k.unit,k.tare,k.gross,k.expiry,yn(k.coc),yn(k.mpi),k.own,k.onHire,k.offHire,k.remarks,yn(k.cancelled)]})),'containers');
- if(page==='cog')return csvOut([['COG number','Vessel','Date','Attn','Port of','Via','Ref','Prepared by','Items','Linked orders','Remarks','Cancelled']].concat(cogs().map(function(c){
-  return [c.no,c.vessel,c.date,c.attn,c.portOf,c.via,c.ref,c.preparedBy,(c.items||[]).length,data.filter(function(o){return o.cog===c.no&&!o.cancelled}).length,c.remarks,yn(c.cancelled)]})),'cog');
- if(page==='trk')return csvOut([['Ref','Client PO number','Vessel','Client','Actual delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date','Remarks','Cancelled']].concat(data.map(function(o){
-  return [o.ref,o.orderNo,o.vessel,o.client,o.delDate,yn(o.doStatus==='yes'),o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate,o.trkRemarks,yn(o.cancelled)]})),'do-invoice');
- if(page==='hist')return csvOut([['Date and time','User','Activity']].concat(logs().slice().reverse().map(function(h){return [when(h.at),h.by,h.text]})),'history');
- csvOut([['Ref','Client PO number','Code','Vessel','Client','End user / Logistics','Place of delivery','COG','Order received','Estimate delivery date','Actual delivery date','Loading time','End time','Trailer number plate','Reservation','Declaration','Remarks','Cancelled']].concat(data.map(function(o){
-  return [o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.recvDate,o.estDate,o.delDate,o.loadStart,o.loadEnd,o.trailer,yn(o.reservation),yn(o.declaration),o.remarks,yn(o.cancelled)]})),'orders');
-};
 
 /* ---------- passwords and admin ---------- */
 function openPw(name,title){pTarget=name;$('pTtl').textContent=title;$('pNew').value='';$('pdlg').showModal();$('pNew').focus()}

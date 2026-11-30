@@ -963,12 +963,12 @@ function openCog(c,ctx){
 }
 $('cogCancel').onclick=function(){$('cdlg').close()};
 /* running number: CIPLCOG + 2-digit year of the COG date + / + code + 4 digits, starting at 0000.
-   Each year and each code has its own sequence. Cancelled numbers are not used again. */
+   All codes share one sequence, which starts again each year. Cancelled numbers are not used again. */
 var cogAuto=true;
 function nextCog(list,code,date){
- var pre='CIPLCOG'+String(date||today).slice(2,4)+'/'+code,m=-1;
- (list||[]).forEach(function(c){var n=UC(c.no);if(n.indexOf(pre)!==0)return;var r=n.slice(pre.length);if(/^\d{4,}$/.test(r))m=Math.max(m,parseInt(r,10))});
- return pre+String(m+1).padStart(4,'0');
+ var yr='CIPLCOG'+String(date||today).slice(2,4)+'/',m=-1;
+ (list||[]).forEach(function(c){var n=UC(c.no);if(n.indexOf(yr)!==0)return;var r=/^(?:.*\D)?(\d{4,})$/.exec(n.slice(yr.length));if(r)m=Math.max(m,parseInt(r[1],10))});
+ return yr+code+String(m+1).padStart(4,'0');
 }
 function autoNo(){if(!cogAuto)return;var code=UC($('cCode').value.trim()),d=dget('cDate');$('cNo').value=CODE_OK.test(code)&&d?nextCog(cogs(),code,d):''}
 $('cCode').addEventListener('input',function(){autoNo()});$('cDate').addEventListener('input',autoNo);$('cDate').addEventListener('change',autoNo);

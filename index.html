@@ -132,7 +132,7 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
 .pfx input{border:0;margin:0;border-radius:0;padding-left:2px;background:transparent}
 .ref{font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
 .mini{padding:3px 10px;font-size:12.5px;border-radius:999px;color:var(--brand);border-color:var(--brand)}
-.cogsel{width:auto;max-width:170px;padding:4px 8px;font-size:13px}
+.cogsel{width:auto;max-width:205px;padding:4px 8px;font-size:13px}
 @media (min-width:761px){
  td{padding:8px 8px}th{padding:9px 8px}
  .dd{width:126px;padding:4px 6px;font-size:12.5px}
@@ -196,6 +196,20 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
 .emobtn{padding:6px 10px!important;font-size:18px}
 .items td:nth-child(1){width:14%}.items td:nth-child(2){width:20%}
 @media (min-width:761px){table{font-size:13px}.cut{max-width:120px}}
+.dw{display:flex;align-items:center;gap:4px}label .dw{margin-top:5px}
+label .dw input{margin-top:0}.dw .dt{flex:1;min-width:0}.dw .dd{flex:none;width:104px}
+.cal{position:relative;flex:none;width:28px;height:28px;display:grid;place-items:center;font-size:15px}
+.cal input[type=date]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+input.tm{width:76px;padding:4px 8px;font-size:13px}label input.tm{width:100%;padding:11px 14px;font-size:inherit}
+input.bad{border-color:var(--bad);outline:2px solid var(--bad)}
+input.plate{width:120px}
+td.wrapcell{white-space:normal;word-break:break-word}
+@media (max-width:760px){input.tm,input.plate{width:130px}label input.tm{width:100%}}
+#oHead th{white-space:nowrap;vertical-align:middle;line-height:1.3;letter-spacing:.2px;font-size:11.5px}
+th.mid,td.mid{text-align:center}
+@media (min-width:761px){#oHead th{padding:8px 5px}#rows td{padding:7px 5px}#rows .dw{gap:0}#rows .dw .dd{width:88px}#rows .cal{width:22px}#rows input.tm{width:54px}#rows input.plate{width:92px}#rows .rm:not(.plate){width:110px}#rows .cut{max-width:100px}#rows .acts button{padding:3px 8px}#rows .acts .x{padding:0}}
+.who .danger,.danger{color:var(--bad);border-color:var(--bad)}.danger:hover{background:var(--bad-bg)}
+.danger.solid,.danger.solid:hover{background:#e11d48;border-color:#e11d48;color:#fff}
 </style>
 </head>
 <body>
@@ -207,6 +221,7 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
   <form id="lf" hidden>
    <label>Username<input id="lu" autocomplete="username" required></label>
    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+   <label class="chk"><input type="checkbox" id="lkeep"> Keep me logged in on this device</label>
    <button class="primary">Log in</button>
   </form>
   <form id="setup" hidden>
@@ -232,21 +247,21 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
 <div id="app" hidden>
  <header class="hero"><div class="top">
   <div class="brand"><h1>Vessel Order Tracker</h1>
-   <div class="tabs"><button class="tab on" data-pg="orders">Orders</button><button class="tab" data-pg="trk">DO &amp; Invoice tracker</button><button class="tab" data-pg="cog">COG register</button><button class="tab" data-pg="cont">Containers</button></div></div>
-  <div style="display:flex;gap:8px"><button id="csv">Export CSV</button><button class="primary" id="add">+ New order</button></div>
+   <div class="tabs"><button class="tab on" data-pg="orders">Orders</button><button class="tab" data-pg="trk">DO &amp; Invoice tracker</button><button class="tab" data-pg="cog">COG register</button><button class="tab" data-pg="cont">Containers</button><button class="tab" data-pg="hist">History</button></div></div>
+  <div style="display:flex;gap:8px"><button class="primary" id="add">+ New order</button></div>
  </div></header>
  <div class="who">
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
-  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="myPw">My password</button><button id="logout">Log out</button>
+  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="wipeBtn" class="danger" hidden>Clear all data</button><button id="myPw">My password</button><button id="logout">Log out</button>
  </div>
  <main class="layout"><section class="content">
   <div id="pgOrders">
-   <div class="bar"><input id="q" type="search" placeholder="Search ref, order, vessel, client, COG or remarks" aria-label="Search"><label class="chk"><input type="checkbox" id="hideO"> Hide cancelled</label></div>
+   <div class="bar"><input id="q" type="search" placeholder="Search ref, client PO number, code, vessel, client, COG, trailer or remarks" aria-label="Search"><label class="chk"><input type="checkbox" id="hideO"> Hide cancelled</label></div>
    <div class="list"><table><thead id="oHead"></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden></div></div>
   </div>
   <div id="pgTrk" hidden>
    <div class="cbar" id="chips"></div>
-   <div class="bar"><input id="tq" type="search" placeholder="Search ref, order, vessel, client, invoice number or remarks" aria-label="Search"><label class="chk"><input type="checkbox" id="hideT"> Hide cancelled</label></div>
+   <div class="bar"><input id="tq" type="search" placeholder="Search ref, client PO number, vessel, client, invoice number or remarks" aria-label="Search"><label class="chk"><input type="checkbox" id="hideT"> Hide cancelled</label></div>
    <div class="list"><table><thead id="tHead"></thead><tbody id="trkRows"></tbody></table><div class="empty" id="trkEmpty" hidden></div></div>
   </div>
   <div id="pgCog" hidden>
@@ -256,6 +271,11 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
   <div id="pgCont" hidden>
    <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label></div>
    <div class="list"><table><thead id="kHead"></thead><tbody id="kRows"></tbody></table><div class="empty" id="kEmpty" hidden></div></div>
+  </div>
+  <div id="pgHist" hidden>
+   <div class="bar"><input id="hq" type="search" placeholder="Search user or activity" aria-label="Search history"></div>
+   <p class="note" style="margin:0 0 10px">The latest 200 activities are kept. The oldest is deleted automatically when a new one is added.</p>
+   <div class="list"><table><thead id="hHead"></thead><tbody id="hRows"></tbody></table><div class="empty" id="hEmpty" hidden></div></div>
   </div>
  </section></main>
 
@@ -280,12 +300,17 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
  <form id="f" method="dialog">
   <h2 id="ttl">New order</h2>
   <div class="g">
-   <label>Order number<input id="orderNo" required placeholder="e.g. PO-2026-0451"></label>
+   <label>Client PO number<input id="orderNo" required placeholder="e.g. PO-2026-0451"></label>
+   <label>Code (used in COG number)<input id="oCode" list="codelist" maxlength="10" placeholder="e.g. PEX"></label>
    <label>Vessel name<input id="vessel" list="vlist" required placeholder="e.g. MV Sarawak Star"></label>
    <label>Client<input id="client" list="clist" required></label>
    <label>End user / Logistics<input id="endUser" list="eulist" required></label>
    <label>Place of delivery<input id="place" list="pllist" required></label>
-   <label>Date order received<input id="recvDate" type="date" required></label>
+   <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Loading time<input id="oStart" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+   <label>End time<input id="oEnd" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+   <label class="full">Trailer number plate<input id="oPlate" maxlength="60" placeholder="e.g. QAA 1234"></label>
+   <div class="full chks"><label class="chk"><input type="checkbox" id="oRes"> Reservation</label><label class="chk"><input type="checkbox" id="oDec"> Declaration</label></div>
    <label class="full">COG<select id="ocog"></select></label>
   </div>
   <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
@@ -296,9 +321,10 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
  <form id="cogf" method="dialog">
   <h2 id="cTtl">Register COG</h2>
   <div class="g g3">
-   <label>COG number<span class="pfx"><i>CIPLCOG/</i><input id="cNo" required maxlength="40" placeholder="e.g. PEX0203"></span></label>
+   <label>Code<input id="cCode" list="codelist" maxlength="10" placeholder="e.g. PEX"></label>
+   <label>COG number (automatic)<input id="cNo" maxlength="48" placeholder="Enter a code first" autocomplete="off"></label>
    <label>Location (vessel)<input id="cVessel" list="vlist" required maxlength="80"></label>
-   <label>Date<input id="cDate" type="date" required></label>
+   <label>Date<span class="dw"><input type="text" class="dt" id="cDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    <label>Attn<input id="cAttn"></label>
    <label>Port of<input id="cPort"></label>
    <label>Via<input id="cVia"></label>
@@ -326,25 +352,19 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
    <label>Width<input id="kW" inputmode="decimal"></label>
    <label>Height<input id="kH" inputmode="decimal"></label>
    <label>Container weight (KG)<input id="kTare" inputmode="decimal"></label>
-   <label>Expiry date<input id="kExp" type="date"></label>
+   <label>Gross weight (KG)<input id="kGross" inputmode="decimal"></label>
+   <label>Expiry date<span class="dw"><input type="text" class="dt" id="kExp" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    <label>Rental / Purchase<select id="kOwn"><option value="PURCHASE">Purchase</option><option value="RENTAL">Rental</option></select></label>
    <div class="full chks"><label class="chk"><input type="checkbox" id="kCoc"> COC checked</label><label class="chk"><input type="checkbox" id="kMpi"> MPI checked</label></div>
    <div class="full g" id="kHire" hidden>
-    <label>On-hire date<input id="kOn" type="date"></label>
-    <label>Off-hire date<input id="kOff" type="date"></label>
+    <label>On-hire date<span class="dw"><input type="text" class="dt" id="kOn" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+    <label>Off-hire date<span class="dw"><input type="text" class="dt" id="kOff" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
    </div>
   </div>
   <div class="foot"><button type="button" id="kCancel">Cancel</button><button class="primary">Save container</button></div>
  </form>
 </dialog>
-<dialog id="gdlg" style="width:min(460px,94vw)">
- <form method="dialog">
-  <h2>Choose COG</h2>
-  <label>Existing COG for this vessel<select id="gsel"></select></label>
-  <div class="foot"><button type="button" id="gCancel">Cancel</button><button type="button" id="gNew">Create new COG</button><button type="button" class="primary" id="gLink">Link this COG</button></div>
- </form>
-</dialog>
-<datalist id="vlist"></datalist><datalist id="clist"></datalist><datalist id="eulist"></datalist><datalist id="pllist"></datalist><datalist id="snlist"></datalist>
+<datalist id="vlist"></datalist><datalist id="clist"></datalist><datalist id="eulist"></datalist><datalist id="pllist"></datalist><datalist id="snlist"></datalist><datalist id="codelist"></datalist>
 <datalist id="ktypes"><option value="DRY"><option value="CHILLER"><option value="FREEZER"></datalist>
 
 <dialog id="sdlg">
@@ -352,9 +372,19 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
   <h2 id="sTtl">Update status</h2>
   <div class="g">
    <label class="full" id="sNoWrap">Invoice number<input id="sNo" placeholder="optional"></label>
-   <label class="full"><span id="sDateLbl">Date</span><input id="sDate" type="date" required></label>
+   <label class="full"><span id="sDateLbl">Date</span><span class="dw"><input type="text" class="dt" id="sDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
   </div>
   <div class="foot"><button type="button" id="sUndo">Set back to pending</button><button type="button" id="sCancel">Cancel</button><button class="primary" id="sSave">Save</button></div>
+ </form>
+</dialog>
+
+<dialog id="wdlg">
+ <form id="wf" method="dialog">
+  <h2>Clear all data</h2>
+  <p style="margin:0 0 14px">This removes <b>all orders, COGs, containers, team messages and history</b> for every user. User accounts are kept. It cannot be undone in this app.</p>
+  <label>Your admin password<input id="wPw" type="password" autocomplete="current-password" required></label>
+  <p id="wMsg" role="alert" style="color:var(--bad);margin:10px 0 0;font-weight:600"></p>
+  <div class="foot"><button type="button" id="wCancel">Back</button><button class="danger solid" id="wGo">Clear all data</button></div>
  </form>
 </dialog>
 
@@ -410,7 +440,7 @@ var cfg={};try{cfg=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
 if(!cfg.owner&&/\.github\.io$/.test(location.hostname)){cfg.owner=location.hostname.split('.')[0];cfg.repo=location.pathname.split('/')[1]||''}
 cfg.branch=cfg.branch||'main';
 var tok='',dekRaw=null,dekKey=null,S={orders:[],token:''},me=null,users=[],data=[],editId=null,filter='all',pTarget='',sId=null,sKind=null,timer=null;
-var today=new Date().toISOString().slice(0,10);
+var today=(function(d){return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)})(new Date()); // local date
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(d){if(!d)return '–';var p=d.split('-'),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+' '+m[+p[1]-1]+' '+p[0]}
 function late(o){return !o.cancelled&&o.doStatus!=='yes'&&o.delDate&&(new Date(today)-new Date(o.delDate))/864e5>7}
@@ -459,9 +489,18 @@ async function putFile(file,sha){
 var base=null,pend=[],busy=false,putSha='';
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function stamp(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-function mutate(fn){
+/* activity history: saved together with the change itself; only the newest LOG_MAX are kept */
+var LOG_MAX=200;
+function withLog(fn,label){
+ if(!label)return fn;
+ var e={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:new Date().toISOString(),by:me.name};
+ function add(s){var t=typeof label==='function'?label():label;if(!t)return;
+  s.log=(s.log||[]).concat([{id:e.id,at:e.at,by:e.by,text:t}]).slice(-LOG_MAX)}
+ return fn.length>1?async function(s,f){await fn(s,f);add(s)}:function(s,f){fn(s,f);add(s)};
+}
+function mutate(fn,label){
  return new Promise(function(res){
-  var p={fn:fn,res:res,wait:fn.length>1}; // user-admin changes (2 arguments) wait for GitHub
+  var p={fn:withLog(fn,label),res:res,wait:fn.length>1}; // user-admin changes (2 arguments) wait for GitHub
   if(!p.wait){try{fn(S,{users:users});data=S.orders;render()}catch(e){}}
   pend.push(p);flush();
  });
@@ -502,6 +541,25 @@ async function refresh(silent){
  }catch(e){setMsg('Offline: '+e.message)}
 }
 
+/* ---------- keep me logged in ----------
+   The password is never stored. This browser keeps only a locked (non-exportable) key made from it,
+   which stops working as soon as the password is changed or the user is deleted. */
+function remId(){return cfg.owner+'/'+cfg.repo+'@'+cfg.branch}
+function remStore(mode,act){return new Promise(function(res){
+ try{var q=indexedDB.open('vessel-tracker-login',1);
+  q.onupgradeneeded=function(){q.result.createObjectStore('s')};q.onerror=function(){res(null)};
+  q.onsuccess=function(){var db=q.result;try{var t=db.transaction('s',mode),r=act(t.objectStore('s'));
+   t.oncomplete=function(){db.close();res(r.result===undefined?true:r.result)};t.onabort=t.onerror=function(){db.close();res(null)}}catch(e){db.close();res(null)}};
+ }catch(e){res(null)}})}
+function remSave(v){return remStore('readwrite',function(st){return st.put(v,remId())})}
+function remGet(){return remStore('readonly',function(st){return st.get(remId())}).then(function(v){return v&&v.key?v:null})}
+function remDel(){return remStore('readwrite',function(st){return st.delete(remId())})}
+/* opens the database with a user's password key; used by both normal and automatic login */
+async function openAs(r,u,key){
+ dekRaw=await unseal(key,u.wk);await useKey();S=await decState(r.file);
+ me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';base={file:r.file,sha:r.sha,state:clone(S)};
+}
+
 /* ---------- login, setup, logout ---------- */
 async function connect(){
  $('lf').hidden=$('setup').hidden=true;$('aMsg').textContent='Connecting…';
@@ -510,6 +568,12 @@ async function connect(){
  try{
   var r=await getFile();
   if(!r){$('aMsg').textContent='No database yet. Create it with your first admin account.';$('setup').hidden=false;return}
+  var kept=await remGet();
+  if(kept){
+   var u=r.file.users.filter(function(x){return x.name===kept.name})[0];
+   if(u&&u.wk===kept.wk){try{await openAs(r,u,kept.key);enter();return}catch(x){me=null}}
+   await remDel(); // password changed or user removed: ask for the password again
+  }
   $('aMsg').textContent='Log in to continue.';$('lf').hidden=false;
  }catch(e){$('aMsg').textContent='Cannot reach the repository: '+e.message}
 }
@@ -525,10 +589,10 @@ $('lf').onsubmit=async function(e){
   var n=$('lu').value.trim().toLowerCase();
   var u=r.file.users.filter(function(x){return x.name.toLowerCase()===n})[0];
   if(!u)throw new Error('bad');
-  dekRaw=await unseal(await kek($('lp').value,b64d(u.salt)),u.wk);
-  await useKey();S=await decState(r.file);
-  me={name:u.name,role:u.role};users=r.file.users;tok=S.token||cfg.token||'';base={file:r.file,sha:r.sha,state:clone(S)};
-  $('lp').value='';enter();
+  var key=await kek($('lp').value,b64d(u.salt));await openAs(r,u,key);
+  var keep=$('lkeep').checked,saved=keep?await remSave({name:u.name,wk:u.wk,key:key}):await remDel();
+  if(keep&&!saved)note('This browser could not remember your login (for example in private browsing). You will need to log in again next time.');
+  $('lp').value='';enter();mutate(function(){},'Logged in');
  }catch(err){$('aMsg').textContent=(err instanceof TypeError||/^GitHub/.test(err.message))?'Cannot reach the repository: '+err.message:'Wrong username or password.'}
 };
 $('setup').onsubmit=async function(e){
@@ -539,17 +603,18 @@ $('setup').onsubmit=async function(e){
   var old=[];try{old=JSON.parse(localStorage.getItem(OLD)||'[]')}catch(x){}
   S=fixState({orders:old,token:tok});users=[await makeUser(n,'admin',p)];
   var f0={v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))};if(!await putFile(f0,null))throw new Error('The repository already has a data.json. Reload the page and log in.');
-  base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();
+  base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();mutate(function(){},'Created the database');
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
-function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=me.role!=='admin'}
+function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
-function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;connect()}
-$('logout').onclick=logout;$('refresh').onclick=function(){refresh(false)};
+function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('lf').hidden=true;$('aMsg').textContent='Logging out…';
+ Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
+$('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
 
 /* ---------- shared helpers ---------- */
 var page='orders',cogEdit=null,cogOrder=null,contEdit=null,trkF=null,replyTo=null,chatOpen=false,rxOpen=null;
-var sorts={orders:{k:'ref',d:-1},trk:{k:'ref',d:-1},cog:{k:'date',d:-1},cont:{k:'serial',d:1}};
+var sorts={hist:{k:'at',d:-1},orders:{k:'ref',d:-1},trk:{k:'ref',d:-1},cog:{k:'date',d:-1},cont:{k:'serial',d:1}};
 function UC(x){return String(x==null?'':x).toUpperCase()}
 function ncmp(x){return String(x||'').trim().toLowerCase()}
 function cogs(){return S.cogs||[]}
@@ -563,9 +628,9 @@ function nextRef(s,recv){
 function ucKeys(o,keys){keys.forEach(function(k){if(typeof o[k]==='string')o[k]=o[k].toUpperCase()})}
 /* every stored record is kept in capital letters; older records are converted when loaded */
 function fixState(x){
- x.orders=x.orders||[];x.cogs=x.cogs||[];x.containers=x.containers||[];x.chat=x.chat||[];
- x.orders.forEach(function(o){ucKeys(o,['orderNo','vessel','client','endUser','place','remarks','trkRemarks','invNo','cog'])});
- x.cogs.forEach(function(c){ucKeys(c,['no','vessel','attn','portOf','via','ref','preparedBy','remarks']);(c.items||[]).forEach(function(it){ucKeys(it,['desc','sno','uom'])})});
+ x.orders=x.orders||[];x.cogs=x.cogs||[];x.containers=x.containers||[];x.chat=x.chat||[];x.log=(x.log||[]).slice(-LOG_MAX);
+ x.orders.forEach(function(o){ucKeys(o,['orderNo','vessel','client','endUser','place','remarks','trkRemarks','invNo','cog','code','trailer'])});
+ x.cogs.forEach(function(c){ucKeys(c,['no','code','vessel','attn','portOf','via','ref','preparedBy','remarks']);(c.items||[]).forEach(function(it){ucKeys(it,['desc','sno','uom'])})});
  x.containers.forEach(function(k){ucKeys(k,['serial','type','remarks'])});
  x.orders.filter(function(o){return !o.ref}).sort(function(a,b){return (a.recvDate||'').localeCompare(b.recvDate||'')||String(a.id).localeCompare(String(b.id))})
   .forEach(function(o){o.ref=nextRef(x,o.recvDate)});
@@ -578,7 +643,10 @@ var F={nodo:['📄 DO not returned',function(o){return !o.cancelled&&o.doStatus!
 /* cancel / restore (records are never deleted) */
 var KIND={o:['orders','order'],c:['cogs','COG'],k:['containers','container']};
 function cancelRec(kind,id,flag){
- var K=KIND[kind],go=function(){mutate(function(s){var r=(s[K[0]]||[]).filter(function(x){return x.id===id})[0];if(r)r.cancelled=flag})};
+ var K=KIND[kind],check=function(list){var r=(list||[]).filter(function(x){return x.id===id})[0];return kind==='k'&&!flag&&r?hireProblem(list,Object.assign({},r,{cancelled:false})):''};
+ var go=function(){var bad=check(S[K[0]]);if(bad)return note(bad);var t='';mutate(function(s){t='';var p=check(s[K[0]]);if(p)throw new Error(p);
+  var r=(s[K[0]]||[]).filter(function(x){return x.id===id})[0];
+  if(r){r.cancelled=flag;t=(flag?'Cancelled ':'Restored ')+K[1]+' '+(kind==='o'?oName(r):kind==='k'?kName(r):r.no)}},function(){return t})};
  if(!flag)return go();
  ask('Cancel this '+K[1]+'? It stays in the list marked CANCELLED and can be restored.','Cancel '+K[1]).then(function(ok){if(ok)go()});
 }
@@ -588,13 +656,15 @@ function cxClick(e){
  if(v=t.getAttribute('data-rs')){p=v.split(':');cancelRec(p[0],p.slice(1).join(':'),false);return true}
  return false;
 }
-function cxBtn(kind,o){return o.cancelled?'<button data-rs="'+kind+':'+o.id+'">Restore</button>':'<button class="cxb" data-cx="'+kind+':'+o.id+'">Cancel</button>'}
+function cxBtn(kind,o){return o.cancelled?'<button data-rs="'+kind+':'+o.id+'">Restore</button>':'<button class="x" data-cx="'+kind+':'+o.id+'" title="Cancel '+KIND[kind][1]+'" aria-label="Cancel '+KIND[kind][1]+'">✕</button>'}
 function cut(v){return '<span class="cut" title="'+esc(v)+'">'+esc(v)+'</span>'}
 function rmIn(id,f,val,attr){return '<input class="rm" '+attr+'="'+id+'" data-f="'+f+'" value="'+esc(val||'')+'" placeholder="Remarks" aria-label="Remarks">'}
 function cogCell(o){
- if(o.cog){var c=cogs().filter(function(x){return x.no===o.cog})[0];
-  return '<button class="st '+(c&&c.cancelled?'bad':'ok')+'" data-gocog="'+esc(o.cog)+'" title="Open in COG register">'+esc(o.cog)+' ↗</button>'}
- return '<button class="mini" data-newcog="'+o.id+'">+ COG</button>';
+ var vn=ncmp(o.vessel),opts=cogs().filter(function(c){return (ncmp(c.vessel)===vn&&!c.cancelled)||c.no===o.cog});
+ if(!opts.length)return '<button class="mini" data-newcog="'+o.id+'">+ COG</button>';
+ return '<select class="cogsel" data-cog="'+o.id+'" aria-label="COG"><option value="">–</option>'+
+  opts.map(function(c){return '<option'+(c.no===o.cog?' selected':'')+'>'+esc(c.no)+'</option>'}).join('')+'</select>'+
+  (o.cog?' <button class="mini" data-gocog="'+esc(o.cog)+'" title="Open in COG register">↗</button>':'');
 }
 function doBtn(o){if(o.cancelled)return '–';var l=late(o);return o.doStatus==='yes'?'<button class="st ok" data-do="'+o.id+'" title="DO returned (click to update)">'+fmt(o.doDate)+' ▾</button>'
  :'<button class="st '+(l?'bad':'wait')+'" data-do="'+o.id+'" title="Click to update">'+(l?'Overdue':'Not returned')+' ▾</button>'}
@@ -603,16 +673,23 @@ function invBtn(o){if(o.cancelled)return '–';return o.invStatus==='done'?'<but
 
 /* column definitions: k = sort key, val = value used for sorting, html = cell content */
 var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return '<span class="ref">'+esc(o.ref)+'</span>'}};
-var cOrd={k:'orderNo',t:'Order no.',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
+var cOrd={k:'orderNo',t:'Client PO number',h:'Client<br>PO number',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
 var cVes={k:'vessel',t:'Vessel',val:function(o){return o.vessel},html:function(o){return cut(o.vessel)}};
 var cCli={k:'client',t:'Client',val:function(o){return o.client},html:function(o){return cut(o.client)}};
-var ordCols=[cRef,cOrd,cVes,cCli,
- {k:'eu',t:'End user / Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
- {k:'pl',t:'Place of delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
+var ordCols=[
+ {k:'recv',t:'Received',h:'Received<br>date',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
+ cRef,cOrd,
+ cVes,cCli,
+ {k:'eu',t:'End user / Logistics',h:'End user /<br>Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
+ {k:'pl',t:'Place of delivery',h:'Place of<br>delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
  {k:'cog',t:'COG',val:function(o){return o.cog},html:cogCell},
- {k:'recv',t:'Received',val:function(o){return o.recvDate},html:function(o){return fmt(o.recvDate)}},
- {k:'est',t:'Estimate delivery date',val:function(o){return o.estDate},html:function(o){return '<input type="date" class="dd" data-ed="'+o.id+'" value="'+(o.estDate||'')+'" aria-label="Estimate delivery date">'}},
- {k:'act',t:'Actual delivery date',val:function(o){return o.delDate},html:function(o){return '<input type="date" class="dd" data-dd="'+o.id+'" value="'+(o.delDate||'')+'" aria-label="Actual delivery date">'}},
+ {k:'res',t:'Reservation',th:'mid',val:function(o){return o.reservation?'1':'0'},html:function(o){return okBox(o,'reservation','Reservation')}},
+ {k:'dec',t:'Declaration',th:'mid',val:function(o){return o.declaration?'1':'0'},html:function(o){return okBox(o,'declaration','Declaration')}},
+ {k:'est',t:'Estimate delivery date',h:'Estimate<br>delivery',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
+ {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
+ {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
+ {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
+ {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,
@@ -628,11 +705,11 @@ function sortRows(list,cols,st){
   return x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'})*st.d});
 }
 function drawTable(head,body,cols,st,list,rowCls){
- head.innerHTML='<tr>'+cols.map(function(c){return c.val?'<th class="srt" data-sort="'+c.k+'" title="Click to sort">'+c.t+(st.k===c.k?(st.d>0?' ▲':' ▼'):'')+'</th>':'<th>'+c.t+'</th>'}).join('')+'</tr>';
+ head.innerHTML='<tr>'+cols.map(function(c){var h=head.id==='oHead'&&c.h||c.t,m=c.th?' '+c.th:'';return c.val?'<th class="srt'+m+'" data-sort="'+c.k+'" title="Click to sort">'+h+(st.k===c.k?(st.d>0?' ▲':' ▼'):'')+'</th>':'<th>'+h+'</th>'}).join('')+'</tr>';
  body.innerHTML=list.map(function(o){return '<tr class="'+(rowCls?rowCls(o):'')+'">'+cols.map(function(c){
-  return c.cls?'<td class="'+c.cls+'">'+c.html(o)+'</td>':'<td data-l="'+c.t+'"><div>'+c.html(o)+'</div></td>'}).join('')+'</tr>'}).join('');
+  return c.cls?'<td class="'+c.cls+'">'+c.html(o)+'</td>':'<td'+(c.th?' class="'+c.th+'"':'')+' data-l="'+c.t+'"><div>'+c.html(o)+'</div></td>'}).join('')+'</tr>'}).join('');
 }
-[['oHead','orders'],['tHead','trk'],['cHead','cog'],['kHead','cont']].forEach(function(a){
+[['oHead','orders'],['tHead','trk'],['cHead','cog'],['kHead','cont'],['hHead','hist']].forEach(function(a){
  $(a[0]).onclick=function(e){var th=e.target.closest('[data-sort]');if(!th)return;
   var st=sorts[a[1]],k=th.getAttribute('data-sort');if(st.k===k)st.d*=-1;else{st.k=k;st.d=1}render()};
 });
@@ -642,7 +719,7 @@ function cxl(o){return o.cancelled?'cxl':''}
 
 function render(){
  var q=$('q').value.trim().toLowerCase();
- var ol=hideC('hideO',data).filter(function(o){return has([o.ref,o.orderNo,o.vessel,o.client,o.endUser,o.place,o.cog,o.remarks].join(' '),q)});
+ var ol=hideC('hideO',data).filter(function(o){return has([o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.trailer,o.remarks].join(' '),q)});
  drawTable($('oHead'),$('rows'),ordCols,sorts.orders,sortRows(ol,ordCols,sorts.orders),cxl);
  $('empty').hidden=ol.length>0;$('empty').textContent=data.length?'No orders match your search.':'Nothing here yet. Click “New order” to add your first one.';
 
@@ -651,7 +728,7 @@ function render(){
  var tl=hideC('hideT',data).filter(trkF?F[trkF][1]:function(){return true}).filter(function(o){return has([o.ref,o.orderNo,o.vessel,o.client,o.invNo,o.trkRemarks].join(' '),tq)});
  drawTable($('tHead'),$('trkRows'),trkCols,sorts.trk,sortRows(tl,trkCols,sorts.trk),function(o){return o.cancelled?'cxl':(late(o)?'late':'')});
  $('trkEmpty').hidden=tl.length>0;$('trkEmpty').textContent=data.length?'No orders match this filter.':'No orders yet.';
- renderCog();renderCont();renderChat();
+ renderCog();renderCont();renderHist();renderChat();
 }
 function uniq(list){var seen={},out=[];list.forEach(function(x){var n=String(x||'').trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}});return out.sort()}
 function fillList(id,vals){$(id).innerHTML=vals.map(function(n){return '<option value="'+esc(n)+'">'}).join('')}
@@ -660,19 +737,90 @@ function fillVessels(){
  fillList('clist',uniq(data.map(function(x){return x.client})));
  fillList('eulist',uniq(data.map(function(x){return x.endUser})));
  fillList('pllist',uniq(data.map(function(x){return x.place})));
- fillList('snlist',conts().filter(function(k){return !k.cancelled}).map(function(k){return k.serial}));
+ fillList('codelist',uniq(data.concat(cogs()).map(function(x){return x.code})));
+ fillList('snlist',uniq(conts().filter(function(k){return !k.cancelled}).map(function(k){return k.serial})));
+}
+
+/* ---------- date and time typing ---------- */
+var DATE_MSG='Please type a valid date.',TIME_MSG='Please type a valid time.';
+var CODE_OK=/^[A-Z0-9]{0,9}[A-Z]$/,CODE_MSG='Please enter a code using letters (numbers allowed, but it must end with a letter), with no spaces. Example: PEX';
+function pad2(x){return ('0'+x).slice(-2)}
+function parseD(v){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(String(v||'').trim());if(!m)return '';
+ var d=+m[1],mo=+m[2],y=+m[3];if(m[3].length===2)y+=2000;var x=new Date(Date.UTC(y,mo-1,d));
+ return y>=1900&&y<=2100&&x.getUTCMonth()===mo-1&&x.getUTCDate()===d?y+'-'+pad2(mo)+'-'+pad2(d):''}
+function parseT(v){var m=/^(\d{1,2})(?::?(\d{2}))?:?$/.exec(String(v||'').trim());if(!m)return '';var h=+m[1],n=+(m[2]||0);return h<24&&n<60?pad2(h)+':'+pad2(n):''}
+/* adds the / or : while typing, so the cursor moves straight on to the next part */
+function maskIt(v,sizes,firstMax,sep){
+ var p=[''],i=0;
+ function next(){if(i<sizes.length-1){p[++i]=''}}
+ for(var n=0;n<v.length;n++){var c=v[n];
+  if(/\d/.test(c)){if(p[i].length>=sizes[i])continue;
+   if(!p[i]&&firstMax[i]!=null&&+c>firstMax[i]){p[i]='0'+c;next()}else{p[i]+=c;if(p[i].length===sizes[i])next()}}
+  else if(p[i]&&i<sizes.length-1){p[i]=pad2(p[i]);next()}}
+ return p.join(sep);
+}
+function checkField(t){var isD=t.classList.contains('dt'),ok=!t.value.trim()||!!(isD?parseD(t.value):parseT(t.value));
+ t.setCustomValidity(ok?'':(isD?DATE_MSG:TIME_MSG));if(ok)t.classList.remove('bad');return ok}
+function isDT(t){return t&&t.classList&&(t.classList.contains('dt')||t.classList.contains('tm'))}
+document.addEventListener('input',function(e){var t=e.target;if(!isDT(t))return;
+ var del=e.inputType&&e.inputType.indexOf('delete')===0,end=t.selectionStart===t.value.length;
+ if(!del&&end){var iso=/^\s*(\d{4})-(\d\d)-(\d\d)\s*$/.exec(t.value);
+  t.value=t.classList.contains('dt')?(iso?iso[3]+'/'+iso[2]+'/'+iso[1]:maskIt(t.value,[2,2,4],[3,1],'/')):maskIt(t.value,[2,2],[2,5],':')}
+ checkField(t)},true);
+document.addEventListener('change',function(e){var t=e.target;
+ if(isDT(t)){if(checkField(t)){var v=t.classList.contains('dt')?parseD(t.value):parseT(t.value);if(v)t.value=t.classList.contains('dt')?dmy(v):v}else t.classList.add('bad');return}
+ /* date chosen from the calendar button: copy it into the typing box */
+ if(t.type==='date'&&t.parentNode.classList.contains('cal')){e.stopPropagation();var box=t.parentNode.parentNode.querySelector('.dt');
+  box.value=dmy(t.value);box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}))}
+},true);
+document.addEventListener('click',function(e){var t=e.target;
+ if(t.type==='date'&&t.parentNode.classList.contains('cal')){t.value=parseD(t.parentNode.parentNode.querySelector('.dt').value);try{t.showPicker()}catch(x){}}});
+/* select the whole value on entering the box, so a new date or time can be typed straight over it */
+var fresh=null;
+document.addEventListener('focusin',function(e){var t=e.target;if(isDT(t)){fresh=t;t.select()}});
+document.addEventListener('mouseup',function(e){if(e.target===fresh)e.preventDefault();fresh=null});
+document.addEventListener('keydown',function(){fresh=null},true);
+function warn(msg){setTimeout(function(){note(msg).then(render)},50)}
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&isDT(e.target)&&e.target.closest('.content'))e.target.blur()});
+function dset(id,iso){var t=$(id);t.value=iso?dmy(iso):'';t.setCustomValidity('');t.classList.remove('bad')}
+function dget(id){return parseD($(id).value)}
+function tset(id,v){var t=$(id);t.value=v||'';t.setCustomValidity('');t.classList.remove('bad')}
+function tget(id){return parseT($(id).value)}
+function dateIn(iso,attr,label){return '<span class="dw"><input type="text" class="dt dd" '+attr+' value="'+dmy(iso)+'" maxlength="10" inputmode="numeric" autocomplete="off" aria-label="'+label+'"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span>'}
+function okBox(o,f,label){return '<input type="checkbox" class="cb" data-ok="'+o.id+'" data-f="'+f+'"'+(o[f]?' checked':'')+' aria-label="'+label+'">'}
+function tmIn(o,f,label){return '<input type="text" class="tm" data-tm="'+o.id+'" data-f="'+f+'" value="'+esc(o[f]||'')+'" maxlength="5" inputmode="numeric" autocomplete="off" aria-label="'+label+'">'}
+
+/* ---------- activity history ---------- */
+var OLBL={orderNo:'Client PO number',code:'Code',vessel:'Vessel',client:'Client',endUser:'End user / Logistics',place:'Place of delivery',recvDate:'Order received',estDate:'Estimate delivery date',delDate:'Actual delivery date',reservation:'Reservation',declaration:'Declaration',loadStart:'Loading time',loadEnd:'End time',trailer:'Trailer number plate',cog:'COG',remarks:'Remarks',trkRemarks:'Tracker remarks'};
+var CLBL={no:'COG number',vessel:'Vessel',date:'Date',attn:'Attn',portOf:'Port of',via:'Via',ref:'Ref',preparedBy:'Prepared by',remarks:'Remarks',sign:'Chop & signature',items:'Items'};
+var KLBL={serial:'Serial number',type:'Type',unit:'Size unit',l:'Length',w:'Width',h:'Height',tare:'Container weight',gross:'Gross weight',expiry:'Expiry date',own:'Rental / Purchase',coc:'COC checked',mpi:'MPI checked',onHire:'On-hire date',offHire:'Off-hire date',remarks:'Remarks'};
+function shown(v){if(v===true)return 'Yes';if(v===false)return 'No';v=String(v==null?'':v);if(!v)return '(empty)';return /^\d{4}-\d\d-\d\d$/.test(v)?dmy(v):v}
+function oName(o){return o.ref+' (PO '+o.orderNo+')'}
+function changes(old,v,L){return Object.keys(v).filter(function(k){var a=old[k],b=v[k];if(k==='items')return JSON.stringify(a||[])!==JSON.stringify(b);
+  if(typeof b==='boolean')return !!a!==b;return String(a||'')!==String(b||'')})
+ .map(function(k){return k==='items'?'Items updated':(L[k]||k)+' → '+shown(v[k])}).join('; ')}
+function logs(){return S.log||[]}
+function when(at){var d=new Date(at);return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+var hCols=[
+ {k:'at',t:'Date and time',val:function(h){return h.at},html:function(h){return when(h.at)}},
+ {k:'by',t:'User',val:function(h){return h.by},html:function(h){return '<b>'+esc(h.by)+'</b>'}},
+ {k:'text',t:'Activity',cls:'wrapcell',val:function(h){return h.text},html:function(h){return esc(h.text)}}];
+function renderHist(){
+ var q=$('hq').value.trim().toLowerCase(),list=logs().filter(function(h){return has(h.by+' '+h.text,q)});
+ drawTable($('hHead'),$('hRows'),hCols,sorts.hist,sortRows(list,hCols,sorts.hist));
+ $('hEmpty').hidden=list.length>0;$('hEmpty').textContent=logs().length?'No activity matches your search.':'No activity recorded yet.';
 }
 
 /* ---------- pages ---------- */
-var PG={orders:'pgOrders',trk:'pgTrk',cog:'pgCog',cont:'pgCont'};
+var PG={orders:'pgOrders',trk:'pgTrk',cog:'pgCog',cont:'pgCont',hist:'pgHist'};
 function showPage(p){
  page=p;Object.keys(PG).forEach(function(k){$(PG[k]).hidden=k!==p});
  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.getAttribute('data-pg')===p)});
- $('add').hidden=p==='trk';$('add').textContent=p==='cog'?'+ Register COG':(p==='cont'?'+ Register container':'+ New order');render();
+ $('add').hidden=p==='trk'||p==='hist';$('add').textContent=p==='cog'?'+ Register COG':(p==='cont'?'+ Register container':'+ New order');render();
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){showPage(b.getAttribute('data-pg'))}});
 $('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){var k=b.getAttribute('data-f');trkF=trkF===k?null:k;render()}};
-['q','tq','cq','kq'].forEach(function(id){$(id).oninput=render});
+['q','tq','cq','kq','hq'].forEach(function(id){$(id).oninput=render});
 ['hideO','hideT','hideC','hideK'].forEach(function(id){$(id).onchange=render});
 
 /* ---------- orders ---------- */
@@ -684,7 +832,8 @@ function fillOcog(sel){
 function openForm(o){
  editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';fillVessels();
  $('orderNo').value=o?o.orderNo:'';$('vessel').value=o?o.vessel:'';$('client').value=o?(o.client||''):'';
- $('endUser').value=o?(o.endUser||''):'';$('place').value=o?(o.place||''):'';$('recvDate').value=o?o.recvDate:today;
+ $('endUser').value=o?(o.endUser||''):'';$('place').value=o?(o.place||''):'';dset('recvDate',o?o.recvDate:today);
+ $('oCode').value=o?(o.code||''):'';$('oCode').required=!o;tset('oStart',o?o.loadStart:'');tset('oEnd',o?o.loadEnd:'');$('oPlate').value=o?(o.trailer||''):'';$('oRes').checked=!!(o&&o.reservation);$('oDec').checked=!!(o&&o.declaration);
  fillOcog(o?(o.cog||''):'');
  $('dlg').showModal();$('orderNo').focus();
 }
@@ -692,50 +841,55 @@ $('vessel').oninput=function(){fillOcog($('ocog').value)};
 $('add').onclick=function(){if(page==='cog')openCog(null);else if(page==='cont')openCont(null);else openForm()};
 $('cancel').onclick=function(){$('dlg').close()};
 $('f').onsubmit=function(e){
- e.preventDefault();var cg=$('ocog').value,isNew=cg==='__new';
- var v={orderNo:UC($('orderNo').value.trim()),vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:$('recvDate').value,cog:isNew?'':cg};
- var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));$('dlg').close();
- mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0];
+ e.preventDefault();var cg=$('ocog').value,isNew=cg==='__new',code=UC($('oCode').value.trim());
+ if(code&&!CODE_OK.test(code))return note(CODE_MSG);
+ if(isNew&&!code)return note('Please enter the code first. It is needed for the COG number.');
+ var v={orderNo:UC($('orderNo').value.trim()),code:code,vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:dget('recvDate'),
+  loadStart:tget('oStart'),loadEnd:tget('oEnd'),trailer:UC($('oPlate').value.trim()),reservation:$('oRes').checked,declaration:$('oDec').checked,cog:isNew?'':cg};
+ var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),t='';$('dlg').close();
+ mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0],added=!o;
   if(!o){o={id:nid,estDate:'',delDate:'',remarks:'',trkRemarks:'',cancelled:false,doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};o.ref=nextRef(s,v.recvDate);s.orders.push(o)}
-  Object.assign(o,v)});
- if(isNew)openCog(null,{vessel:v.vessel,orderId:nid,attn:v.endUser,port:v.place});
+  var ch=changes(o,v,OLBL);Object.assign(o,v);
+  t=added?'Added order '+oName(o)+', vessel '+o.vessel:(ch?'Edited order '+oName(o)+': '+ch:'')},function(){return t});
+ if(isNew)openCog(null,{vessel:v.vessel,orderId:nid,attn:v.endUser,port:v.place,code:code});
 };
 function openStatus(id,kind){
  var o=find(id),done=kind==='do'?o.doStatus==='yes':o.invStatus==='done';sId=id;sKind=kind;
  $('sTtl').textContent=kind==='do'?'DO signed and chopped by vessel':'Invoice';
  $('sDateLbl').textContent=kind==='do'?'Date DO returned':'Invoice date';
- $('sNoWrap').hidden=kind!=='inv';$('sNo').value=o.invNo||'';$('sDate').value=(kind==='do'?o.doDate:o.invDate)||today;
+ $('sNoWrap').hidden=kind!=='inv';$('sNo').value=o.invNo||'';dset('sDate',(kind==='do'?o.doDate:o.invDate)||today);
  $('sUndo').hidden=!done;$('sSave').textContent=done?'Save':(kind==='do'?'Mark as returned':'Mark as invoiced');$('sdlg').showModal();
 }
 $('sCancel').onclick=function(){$('sdlg').close()};
-$('sUndo').onclick=async function(){var id=sId,k=sKind;$('sdlg').close();
- await mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
-  if(k==='do'){o.doStatus='no';o.doDate=''}else{o.invStatus='pending';o.invNo='';o.invDate=''}})};
+$('sUndo').onclick=async function(){var id=sId,k=sKind,t='';$('sdlg').close();
+ await mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
+  if(k==='do'){o.doStatus='no';o.doDate=''}else{o.invStatus='pending';o.invNo='';o.invDate=''}
+  t='Set '+(k==='do'?'DO':'invoice')+' back to pending for order '+oName(o)},function(){return t})};
 $('sf').onsubmit=async function(e){
- e.preventDefault();var id=sId,k=sKind,d=$('sDate').value,n=UC($('sNo').value.trim());$('sdlg').close();
- await mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
-  if(k==='do'){o.doStatus='yes';o.doDate=d}else{o.invStatus='done';o.invDate=d;o.invNo=n}});
+ e.preventDefault();var id=sId,k=sKind,d=dget('sDate'),n=UC($('sNo').value.trim()),t='';$('sdlg').close();
+ await mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;
+  if(k==='do'){o.doStatus='yes';o.doDate=d;t='DO returned on '+dmy(d)+' for order '+oName(o)}
+  else{o.invStatus='done';o.invDate=d;o.invNo=n;t='Invoiced order '+oName(o)+' on '+dmy(d)+(n?', invoice no. '+n:'')}},function(){return t});
 };
-var pickOrder=null;
-function openPick(o,ex){pickOrder=o.id;$('gsel').innerHTML=ex.map(function(c){return '<option value="'+esc(c.no)+'">'+esc(c.no)+'</option>'}).join('');$('gdlg').showModal()}
-$('gCancel').onclick=function(){$('gdlg').close()};
-$('gLink').onclick=function(){var id=pickOrder,v=$('gsel').value;$('gdlg').close();setField(id,'cog',v)};
-$('gNew').onclick=function(){var o=find(pickOrder);$('gdlg').close();openCog(null,{vessel:o.vessel,orderId:o.id,attn:o.endUser,port:o.place})};
-function setField(id,k,v){mutate(function(s){var o=s.orders.filter(function(x){return x.id===id})[0];if(o)o[k]=v})}
+function setField(id,k,v){var t='';mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o||String(o[k]||'')===v)return;
+ o[k]=v;t='Order '+oName(o)+': '+OLBL[k]+' → '+shown(v)},function(){return t})}
 function fieldChange(e){
- var t=e.target,id;
- if(id=t.getAttribute('data-dd'))setField(id,'delDate',t.value);
- else if(id=t.getAttribute('data-ed'))setField(id,'estDate',t.value);
+ var t=e.target,id,v;
+ if(t.classList.contains('dt')){if(!t.validity.valid){warn(DATE_MSG);return}v=parseD(t.value)}
+ else if(t.classList.contains('tm')){if(!t.validity.valid){warn(TIME_MSG);return}v=parseT(t.value)}
+ if(id=t.getAttribute('data-dd'))setField(id,'delDate',v);
+ else if(id=t.getAttribute('data-ed'))setField(id,'estDate',v);
+ else if(id=t.getAttribute('data-ok'))setField(id,t.getAttribute('data-f'),t.checked);
+ else if(id=t.getAttribute('data-tm'))setField(id,t.getAttribute('data-f'),v);
  else if(id=t.getAttribute('data-cog'))setField(id,'cog',t.value);
- else if(id=t.getAttribute('data-rm'))setField(id,t.getAttribute('data-f'),UC(t.value));
+ else if(id=t.getAttribute('data-rm'))setField(id,t.getAttribute('data-f'),UC(t.value.trim()));
 }
 $('rows').onchange=fieldChange;$('trkRows').onchange=fieldChange;
 $('rows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
  if(id=t.getAttribute('data-e'))openForm(find(id));
- else if(id=t.getAttribute('data-newcog')){var o=find(id),vn=ncmp(o.vessel),ex=cogs().filter(function(c){return !c.cancelled&&ncmp(c.vessel)===vn});
-  if(ex.length)openPick(o,ex);else openCog(null,{vessel:o.vessel,orderId:id,attn:o.endUser,port:o.place})}
+ else if(id=t.getAttribute('data-newcog')){var o=find(id);openCog(null,{vessel:o.vessel,orderId:id,attn:o.endUser,port:o.place,code:o.code})}
  else if(id=t.getAttribute('data-gocog')){$('cq').value=id;showPage('cog')}
 };
 $('trkRows').onclick=function(e){
@@ -775,11 +929,18 @@ function itemRow(it){
 }
 /* choosing a registered container fills in its details (sizes converted to metres) */
 function fillFromContainer(tr){
- var sn=ncmp(tr.querySelector('[data-k="sno"]').value),k=conts().filter(function(x){return !x.cancelled&&ncmp(x.serial)===sn})[0];if(!k)return;
+ var k=pickCont(tr.querySelector('[data-k="sno"]').value,dget('cDate')||today);if(!k){delete tr.dataset.k;return}
+ if(tr.dataset.k&&tr.dataset.k!==k.id){tr.querySelector('[data-k="cw"]').value='';tr.querySelector('[data-k="gw"]').value=''}
+ tr.dataset.k=k.id;
  var set=function(key,val){tr.querySelector('[data-k="'+key+'"]').value=val},f=k.unit==='ft'?0.3048:1,m=function(v){return num(v)?(num(v)*f).toFixed(2):''};
  set('desc',(k.type?k.type+' ':'')+'CONTAINER');set('qty','1');set('uom','UNIT');set('l',m(k.l));set('w',m(k.w));set('h',m(k.h));
  if(num(k.tare))set('cw',String(num(k.tare)));
+ if(num(k.gross))set('gw',String(num(k.gross)));
 }
+function refillByDate(){var d=dget('cDate');if(!d)return;
+ Array.prototype.forEach.call($('cItems').querySelectorAll('tr[data-k]'),function(tr){var k=pickCont(tr.querySelector('[data-k="sno"]').value,d);
+  if(k&&k.id!==tr.dataset.k){fillFromContainer(tr);calcRow(tr)}})}
+$('cDate').addEventListener('change',refillByDate);
 function readItems(){
  var rows=Array.prototype.map.call($('cItems').querySelectorAll('tr'),function(tr){var it={};IK.forEach(function(k){it[k]=tr.querySelector('[data-k="'+k+'"]').value.trim()});
   ['sno','desc','uom'].forEach(function(k){it[k]=UC(it[k])});return it})
@@ -792,35 +953,56 @@ $('cAddItem').onclick=function(){itemRow()};
 function openCog(c,ctx){
  cogEdit=c?c.id:null;cogOrder=(ctx&&ctx.orderId)||null;fillVessels();
  $('cTtl').textContent=c?'Edit COG':'Register COG';
- $('cNo').value=c?c.no.replace(/^CIPLCOG\//i,''):'';$('cVessel').value=c?c.vessel:((ctx&&ctx.vessel)||'');$('cDate').value=c?c.date:today;
+ cogAuto=!c;$('cNo').value=c?c.no:'';$('cCode').value=c?(c.code||''):((ctx&&ctx.code)||'');$('cCode').readOnly=!!c;$('cCode').required=!c;
+ $('cVessel').value=c?c.vessel:((ctx&&ctx.vessel)||'');dset('cDate',c?c.date:today);autoNo();
  $('cAttn').value=c?(c.attn||''):((ctx&&ctx.attn)||'LOGISTIC');$('cPort').value=c?(c.portOf||''):((ctx&&ctx.port)||'');$('cVia').value=c?(c.via||''):'';$('cRef').value=c?(c.ref||''):'';
  $('cPrep').value=c?(c.preparedBy||''):'NUR ROZALINA NGAU ABDULLAH';$('cRem').value=c?(c.remarks||''):'';$('cSign').checked=c?(c.sign!==false):true;
  $('cItems').innerHTML='';
  if(c&&(c.items||[]).length)c.items.forEach(itemRow);else itemRow();
- $('cdlg').showModal();$('cNo').focus();
+ $('cdlg').showModal();(c?$('cNo'):$('cCode')).focus();
 }
 $('cogCancel').onclick=function(){$('cdlg').close()};
+/* running number: CIPLCOG + 2-digit year of the COG date + / + code + 4 digits, starting at 0000.
+   All codes share one sequence, which starts again each year. Cancelled numbers are not used again. */
+var cogAuto=true;
+function nextCog(list,code,date){
+ var yr='CIPLCOG'+String(date||today).slice(2,4)+'/',m=-1;
+ (list||[]).forEach(function(c){var n=UC(c.no);if(n.indexOf(yr)!==0)return;var r=/^(?:.*\D)?(\d{4,})$/.exec(n.slice(yr.length));if(r)m=Math.max(m,parseInt(r[1],10))});
+ return yr+code+String(m+1).padStart(4,'0');
+}
+function autoNo(){if(!cogAuto)return;var code=UC($('cCode').value.trim()),d=dget('cDate');$('cNo').value=CODE_OK.test(code)&&d?nextCog(cogs(),code,d):''}
+$('cCode').addEventListener('input',function(){autoNo()});$('cDate').addEventListener('input',autoNo);$('cDate').addEventListener('change',autoNo);
+$('cNo').addEventListener('input',function(){cogAuto=!cogEdit&&!$('cNo').value.trim()});
+$('cNo').addEventListener('change',autoNo);
 async function cogSubmit(withPdf){
- var suf=UC($('cNo').value.trim().replace(/^CIPLCOG\//i,'').trim());
- if(!suf)return note('Please enter the COG number.');
- var no='CIPLCOG/'+suf,id=cogEdit,oid=cogOrder,nid=id||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
- if(cogs().some(function(c){return c.no.toLowerCase()===no.toLowerCase()&&c.id!==id}))return note('That COG number is already registered.');
- var v={no:no,vessel:UC($('cVessel').value.trim()),date:$('cDate').value,attn:UC($('cAttn').value.trim()),portOf:UC($('cPort').value.trim()),via:UC($('cVia').value.trim()),
+ var code=UC($('cCode').value.trim()),typed=UC($('cNo').value.trim()),auto=cogAuto,id=cogEdit,oid=cogOrder,date=dget('cDate');
+ if(!id&&!CODE_OK.test(code))return note(CODE_MSG);
+ if(!auto&&!typed)return note('Please enter the COG number.');
+ var nid=id||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+ if(!auto&&cogs().some(function(c){return c.no.toLowerCase()===typed.toLowerCase()&&c.id!==id}))return note('That COG number is already registered.');
+ var v={code:code,vessel:UC($('cVessel').value.trim()),date:date,attn:UC($('cAttn').value.trim()),portOf:UC($('cPort').value.trim()),via:UC($('cVia').value.trim()),
   ref:UC($('cRef').value.trim()),preparedBy:UC($('cPrep').value.trim()),remarks:UC($('cRem').value.trim()),sign:$('cSign').checked,items:readItems()};
  $('cdlg').close();
- if(withPdf)cogPdf(Object.assign({id:nid},v));
- await mutate(function(s){
+ var no='',t='';
+ var ok=await mutate(function(s){
   var c=id&&s.cogs.filter(function(x){return x.id===id})[0],old=c&&c.no;
-  if(!c){c={id:nid,cancelled:false};s.cogs.push(c)}
-  Object.assign(c,JSON.parse(JSON.stringify(v)));
+  no=auto?nextCog(s.cogs,code,date):typed; // numbered at the moment of saving, so two devices never get the same one
+  if(s.cogs.some(function(x){return x.id!==nid&&x.no.toLowerCase()===no.toLowerCase()}))throw new Error('COG number '+no+' is already registered.');
+  var added=!c;if(!c){c={id:nid,cancelled:false};s.cogs.push(c)}
+  var ch=added?'':changes(c,Object.assign({no:no},v),CLBL);
+  Object.assign(c,JSON.parse(JSON.stringify(v)),{no:no});
   if(old&&old!==no)s.orders.forEach(function(o){if(o.cog===old)o.cog=no});
-  if(oid){var o=s.orders.filter(function(x){return x.id===oid})[0];if(o)o.cog=no}
- });
+  var link='';if(oid){var o=s.orders.filter(function(x){return x.id===oid})[0];if(o){o.cog=no;if(!o.code&&code)o.code=code;link=' for order '+oName(o)}}
+  t=added?'Registered COG '+no+link:'Edited COG '+no+(ch?': '+ch:'')
+ },function(){return t});
+ if(!ok)return;
+ if(withPdf)cogPdf(Object.assign({id:nid},v,{no:no}));
+ else if(auto)note('COG saved as '+no+'.');
 }
 $('cogf').onsubmit=function(e){e.preventDefault();cogSubmit(false)};
 $('cogPdfBtn').onclick=function(){if($('cogf').reportValidity())cogSubmit(true)};
-$('cogRows').onchange=function(e){var id=e.target.getAttribute('data-crm'),v=UC(e.target.value);
- if(id)mutate(function(s){var c=s.cogs.filter(function(x){return x.id===id})[0];if(c)c.remarks=v})};
+$('cogRows').onchange=function(e){var id=e.target.getAttribute('data-crm'),v=UC(e.target.value),t='';
+ if(id)mutate(function(s){t='';var c=s.cogs.filter(function(x){return x.id===id})[0];if(c){c.remarks=v;t='COG '+c.no+': Remarks → '+shown(v)}},function(){return t})};
 $('cogRows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
@@ -830,23 +1012,51 @@ $('cogRows').onclick=function(e){
 };
 
 /* ---------- containers ---------- */
+/* A rental container may be registered once for each hire period; the periods must not overlap.
+   A blank off-hire date means it is still on hire. Purchased containers keep a unique serial number.
+   Cancelled rental records are ignored. Returns the reason a record is not allowed, or ''. */
+function hireProblem(list,c){
+ var same=(list||[]).filter(function(x){return x.id!==c.id&&ncmp(x.serial)===ncmp(c.serial)});
+ if(c.own!=='RENTAL')return same.some(function(x){return !x.cancelled||x.own!=='RENTAL'})?'That serial number is already registered. A purchased container must have a unique serial number.':'';
+ if(c.cancelled)return '';
+ var act=same.filter(function(x){return !x.cancelled});
+ if(act.some(function(x){return x.own!=='RENTAL'}))return 'That serial number is already registered as a purchased container.';
+ if(c.onHire&&c.offHire&&c.offHire<c.onHire)return 'The off-hire date cannot be before the on-hire date.';
+ if(!act.length)return '';
+ if(!c.onHire)return c.serial+' has another hire record, so please enter the on-hire date.';
+ for(var i=0;i<act.length;i++){var x=act[i];
+  if(!x.onHire)return 'The other record for '+c.serial+' has no on-hire date. Please add it to that record first.';
+  // returning and hiring again on the same day is allowed
+  if(c.onHire===x.onHire||(c.onHire<(x.offHire||'9999-12-31')&&x.onHire<(c.offHire||'9999-12-31'))){
+   if(!x.offHire&&c.onHire>=x.onHire)return c.serial+' is still on hire since '+dmy(x.onHire)+'. Please enter that off-hire date first.';
+   return 'These dates overlap another hire of '+c.serial+' ('+dmy(x.onHire)+' to '+(x.offHire?dmy(x.offHire):'still on hire')+').';
+  }
+ }
+ return '';
+}
+/* the record to use for a serial number on a given date: the hire covering it, otherwise the latest hire */
+function pickCont(serial,date){
+ var l=conts().filter(function(x){return !x.cancelled&&ncmp(x.serial)===ncmp(serial)})
+  .sort(function(a,b){return (b.onHire||'').localeCompare(a.onHire||'')});
+ return l.filter(function(x){return x.onHire&&x.onHire<=date&&(!x.offHire||date<=x.offHire)})[0]||l[0];
+}
+function kName(k){return k.serial+(k.own==='RENTAL'&&k.onHire?' (hire from '+dmy(k.onHire)+')':'')}
 function expHtml(d){if(!d)return '–';var n=Math.floor((new Date(d)-new Date(today))/864e5);return '<span class="'+(n<0?'expb':(n<=30?'expw':''))+'">'+fmt(d)+(n<0?' · EXPIRED':'')+'</span>'}
 function dimTxt(k){return [k.l,k.w,k.h].map(function(x){return x||'?'}).join(' × ')+' '+(k.unit||'m')}
-function cogsOf(k){var sn=ncmp(k.serial);return cogs().filter(function(c){return !c.cancelled&&(c.items||[]).some(function(it){return ncmp(it.sno)===sn})}).map(function(c){return c.no})}
 function kChk(k,f){return '<input type="checkbox" class="cb" data-kc="'+f+'" data-id="'+k.id+'"'+(k[f]?' checked':'')+' aria-label="'+f.toUpperCase()+' checked">'}
-function kDate(k,f){return k.own==='RENTAL'?'<input type="date" class="dd" data-kd="'+f+'" data-id="'+k.id+'" value="'+(k[f]||'')+'">':'–'}
+function kDate(k,f){return k.own==='RENTAL'?dateIn(k[f],'data-kd="'+f+'" data-id="'+k.id+'"',KLBL[f]):'–'}
 var kCols=[
  {k:'type',t:'Type',val:function(k){return String(rank(k.type))+k.type},html:function(k){return esc(k.type)}},
- {k:'serial',t:'Serial no.',val:function(k){return k.serial},html:function(k){return '<span class="ord">'+esc(k.serial)+'</span>'+(k.cancelled?' <span class="st bad">CANCELLED</span>':'')}},
+ {k:'serial',t:'Serial no.',val:function(k){return k.serial+' '+(k.onHire||'')},html:function(k){return '<span class="ord">'+esc(k.serial)+'</span>'+(k.cancelled?' <span class="st bad">CANCELLED</span>':'')}},
  {k:'size',t:'L × W × H',val:function(k){return (num(k.l)*num(k.w)*num(k.h)).toFixed(3).padStart(12,'0')},html:function(k){return dimTxt(k)}},
  {k:'tare',t:'Container wt (KG)',val:function(k){return String(num(k.tare)).padStart(9,'0')},html:function(k){return k.tare?fnum(num(k.tare),0):'–'}},
+ {k:'gross',t:'Gross weight (KG)',val:function(k){return String(num(k.gross)).padStart(9,'0')},html:function(k){return k.gross?fnum(num(k.gross),0):'–'}},
  {k:'exp',t:'Expiry date',val:function(k){return k.expiry},html:function(k){return expHtml(k.expiry)}},
  {k:'coc',t:'COC checked',val:function(k){return k.coc?'1':'0'},html:function(k){return kChk(k,'coc')}},
  {k:'mpi',t:'MPI checked',val:function(k){return k.mpi?'1':'0'},html:function(k){return kChk(k,'mpi')}},
  {k:'own',t:'Rental / Purchase',val:function(k){return k.own},html:function(k){return k.own==='RENTAL'?'Rental':'Purchase'}},
  {k:'on',t:'On-hire',val:function(k){return k.onHire},html:function(k){return kDate(k,'onHire')}},
  {k:'off',t:'Off-hire',val:function(k){return k.offHire},html:function(k){return kDate(k,'offHire')}},
- {k:'cog',t:'COG',val:function(k){return cogsOf(k).join(' ')},html:function(k){var l=cogsOf(k);return l.length?l.map(function(n){return '<button class="mini" data-gocog="'+esc(n)+'" title="Open in COG register">'+esc(n)+' ↗</button>'}).join(' '):'–'}},
  {k:'rm',t:'Remarks',val:function(k){return k.remarks},html:function(k){return '<input class="rm" data-krm="'+k.id+'" value="'+esc(k.remarks||'')+'" placeholder="Remarks" aria-label="Remarks">'}},
  {t:'',cls:'acts',html:function(k){return '<button data-ke="'+k.id+'">Edit</button> '+cxBtn('k',k)}}];
 function renderCont(){
@@ -859,36 +1069,44 @@ function renderCont(){
 function openCont(k){
  contEdit=k?k.id:null;$('kTtl').textContent=k?'Edit container':'Register container';
  $('kSerial').value=k?k.serial:'';$('kType').value=k?(k.type||''):'';$('kUnit').value=k?(k.unit||'m'):'m';
- $('kL').value=k?(k.l||''):'';$('kW').value=k?(k.w||''):'';$('kH').value=k?(k.h||''):'';$('kTare').value=k?(k.tare||''):'';
- $('kExp').value=k?(k.expiry||''):'';$('kOwn').value=k?(k.own||'PURCHASE'):'PURCHASE';
+ $('kL').value=k?(k.l||''):'';$('kW').value=k?(k.w||''):'';$('kH').value=k?(k.h||''):'';$('kTare').value=k?(k.tare||''):'';$('kGross').value=k?(k.gross||''):'';
+ dset('kExp',k?k.expiry:'');$('kOwn').value=k?(k.own||'PURCHASE'):'PURCHASE';
  $('kCoc').checked=!!(k&&k.coc);$('kMpi').checked=!!(k&&k.mpi);
- $('kOn').value=k?(k.onHire||''):'';$('kOff').value=k?(k.offHire||''):'';$('kHire').hidden=$('kOwn').value!=='RENTAL';
+ dset('kOn',k?k.onHire:'');dset('kOff',k?k.offHire:'');$('kHire').hidden=$('kOwn').value!=='RENTAL';
  $('kdlg').showModal();$('kSerial').focus();
 }
-$('kOwn').onchange=function(){$('kHire').hidden=$('kOwn').value!=='RENTAL'};
+$('kOwn').onchange=function(){var r=$('kOwn').value==='RENTAL';$('kHire').hidden=!r;if(!r){dset('kOn','');dset('kOff','')}};
 $('kCancel').onclick=function(){$('kdlg').close()};
 $('kf').onsubmit=function(e){
  e.preventDefault();var sn=UC($('kSerial').value.trim()),id=contEdit,nid=id||('k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
- if(conts().some(function(c){return ncmp(c.serial)===ncmp(sn)&&c.id!==id}))return note('That serial number is already registered.');
  var rent=$('kOwn').value==='RENTAL';
- var v={serial:sn,type:UC($('kType').value.trim()),unit:$('kUnit').value,l:$('kL').value.trim(),w:$('kW').value.trim(),h:$('kH').value.trim(),tare:$('kTare').value.trim(),
-  expiry:$('kExp').value,own:$('kOwn').value,coc:$('kCoc').checked,mpi:$('kMpi').checked,onHire:rent?$('kOn').value:'',offHire:rent?$('kOff').value:''};
+ var v={serial:sn,type:UC($('kType').value.trim()),unit:$('kUnit').value,l:$('kL').value.trim(),w:$('kW').value.trim(),h:$('kH').value.trim(),tare:$('kTare').value.trim(),gross:$('kGross').value.trim(),
+  expiry:dget('kExp'),own:$('kOwn').value,coc:$('kCoc').checked,mpi:$('kMpi').checked,onHire:rent?dget('kOn'):'',offHire:rent?dget('kOff'):''};
+ var old=conts().filter(function(x){return x.id===id})[0],cand=Object.assign({id:nid,cancelled:!!(old&&old.cancelled)},v),bad=hireProblem(conts(),cand);
+ if(bad)return note(bad);
  $('kdlg').close();
- mutate(function(s){s.containers=s.containers||[];var k=id&&s.containers.filter(function(x){return x.id===id})[0];
-  if(!k){k={id:nid,remarks:'',cancelled:false};s.containers.push(k)}Object.assign(k,v)});
+ var t='';
+ mutate(function(s){s.containers=s.containers||[];var k=id&&s.containers.filter(function(x){return x.id===id})[0],added=!k;
+  var p=hireProblem(s.containers,Object.assign({},cand,{cancelled:!!(k&&k.cancelled)}));if(p)throw new Error(p);
+  if(!k){k={id:nid,remarks:'',cancelled:false};s.containers.push(k)}var ch=changes(k,v,KLBL);Object.assign(k,v);
+  t=added?'Registered container '+kName(k):(ch?'Edited container '+kName(k)+': '+ch:'')},function(){return t});
 };
-function setCont(id,k,v){mutate(function(s){var r=(s.containers||[]).filter(function(x){return x.id===id})[0];if(r)r[k]=v})}
+function setCont(id,k,v){
+ var hire=k==='onHire'||k==='offHire',change={};change[k]=v;
+ if(hire){var cur=conts().filter(function(x){return x.id===id})[0],bad=cur&&hireProblem(conts(),Object.assign({},cur,change));if(bad)return warn(bad)}
+ var t='';mutate(function(s){t='';var r=(s.containers||[]).filter(function(x){return x.id===id})[0];if(!r||(r[k]||'')===(v||''))return;
+ if(hire){var p=hireProblem(s.containers,Object.assign({},r,change));if(p)throw new Error(p)}
+ var name=kName(r);r[k]=v;t='Container '+name+': '+KLBL[k]+' → '+shown(v)},function(){return t})}
 $('kRows').onchange=function(e){
  var t=e.target,id,f;
  if(f=t.getAttribute('data-kc'))setCont(t.getAttribute('data-id'),f,t.checked);
- else if(f=t.getAttribute('data-kd'))setCont(t.getAttribute('data-id'),f,t.value);
+ else if(f=t.getAttribute('data-kd')){if(!t.validity.valid){warn(DATE_MSG);return}setCont(t.getAttribute('data-id'),f,parseD(t.value))}
  else if(id=t.getAttribute('data-krm'))setCont(id,'remarks',UC(t.value));
 };
 $('kRows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
  if(id=t.getAttribute('data-ke'))openCont(conts().filter(function(k){return k.id===id})[0]);
- else if(id=t.getAttribute('data-gocog')){$('cq').value=id;showPage('cog')}
 };
 
 /* ---------- COG to PDF (A4 landscape, 10 item lines per page) ---------- */
@@ -1013,7 +1231,7 @@ $('chatList').onclick=function(e){
  if(id=t.getAttribute('data-r'))setReply(id);
  else if(id=t.getAttribute('data-x')){rxOpen=rxOpen===id?null:id;renderChat()}
  else if(id=t.getAttribute('data-rx')){var i=id.indexOf('|');rxOpen=null;react(id.slice(0,i),id.slice(i+1))}
- else if(id=t.getAttribute('data-d'))ask('Delete this message?','Delete').then(function(ok){if(ok)mutate(function(s){s.chat=(s.chat||[]).filter(function(x){return x.id!==id})})});
+ else if(id=t.getAttribute('data-d'))ask('Delete this message?','Delete').then(function(ok){if(ok)mutate(function(s){s.chat=(s.chat||[]).filter(function(x){return x.id!==id})},'Deleted a team message')});
 };
 $('chatForm').onsubmit=function(e){
  e.preventDefault();var t=$('chatIn').value.trim();if(!t)return;
@@ -1031,30 +1249,15 @@ document.addEventListener('input',function(e){
  var a=t.selectionStart,z=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,z)}catch(x){}
 },true);
 
-/* ---------- CSV export ---------- */
-function csvOut(rows,name){
- var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
- var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name+'-'+today+'.csv';a.click();
-}
-$('csv').onclick=function(){
- var yn=function(x){return x?'Yes':'No'};
- if(page==='cont')return csvOut([['Type','Serial no','Size','Unit','Container weight KG','Expiry date','COC checked','MPI checked','Rental / Purchase','On-hire','Off-hire','COG','Remarks','Cancelled']].concat(conts().map(function(k){
-  return [k.type,k.serial,[k.l,k.w,k.h].join(' x '),k.unit,k.tare,k.expiry,yn(k.coc),yn(k.mpi),k.own,k.onHire,k.offHire,cogsOf(k).join(' '),k.remarks,yn(k.cancelled)]})),'containers');
- if(page==='cog')return csvOut([['COG number','Vessel','Date','Attn','Port of','Via','Ref','Prepared by','Items','Linked orders','Remarks','Cancelled']].concat(cogs().map(function(c){
-  return [c.no,c.vessel,c.date,c.attn,c.portOf,c.via,c.ref,c.preparedBy,(c.items||[]).length,data.filter(function(o){return o.cog===c.no&&!o.cancelled}).length,c.remarks,yn(c.cancelled)]})),'cog');
- if(page==='trk')return csvOut([['Ref','Order no','Vessel','Client','Actual delivery date','DO returned with chop','DO returned date','Invoice status','Invoice no','Invoice date','Remarks','Cancelled']].concat(data.map(function(o){
-  return [o.ref,o.orderNo,o.vessel,o.client,o.delDate,yn(o.doStatus==='yes'),o.doDate,o.invStatus==='done'?'Invoiced':'Yet to invoice',o.invNo,o.invDate,o.trkRemarks,yn(o.cancelled)]})),'do-invoice');
- csvOut([['Ref','Order no','Vessel','Client','End user / Logistics','Place of delivery','COG','Order received','Estimate delivery date','Actual delivery date','Remarks','Cancelled']].concat(data.map(function(o){
-  return [o.ref,o.orderNo,o.vessel,o.client,o.endUser,o.place,o.cog,o.recvDate,o.estDate,o.delDate,o.remarks,yn(o.cancelled)]})),'orders');
-};
-
 /* ---------- passwords and admin ---------- */
 function openPw(name,title){pTarget=name;$('pTtl').textContent=title;$('pNew').value='';$('pdlg').showModal();$('pNew').focus()}
 $('myPw').onclick=function(){openPw(me.name,'Change my password')};
 $('pCancel').onclick=function(){$('pdlg').close()};
 $('pf').onsubmit=async function(e){
  e.preventDefault();var pw=$('pNew').value,name=pTarget;if(name!==me.name&&me.role!=='admin')return;$('pdlg').close();
- if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))})) note('Password updated for '+name+'.');
+ if(await mutate(async function(s,f){var u=f.users.filter(function(x){return x.name===name})[0];if(!u)throw new Error('User not found.');Object.assign(u,await makeUser(u.name,u.role,pw))},'Changed password for user '+name)){
+  if(name===me.name&&await remGet()){var u=users.filter(function(x){return x.name===name})[0];await remSave({name:name,wk:u.wk,key:await kek(pw,b64d(u.salt))})} // stay logged in with the new password
+  note('Password updated for '+name+'.')}
 };
 function renderUsers(){
  $('ulist').innerHTML=users.map(function(u){var n=esc(u.name);
@@ -1070,24 +1273,43 @@ $('ulist').onclick=function(e){
   var u=users.filter(function(x){return x.name===n})[0];
   if(n===me.name)return note('You cannot delete the account you are signed in with.');
   if(u.role==='admin'&&admins()<2)return note('Keep at least one admin.');
-  ask('Delete user '+n+'?','Delete').then(function(ok){if(ok)mutate(function(s,f){f.users=f.users.filter(function(x){return x.name!==n})})});
+  ask('Delete user '+n+'?','Delete').then(function(ok){if(ok)mutate(function(s,f){f.users=f.users.filter(function(x){return x.name!==n})},'Deleted user '+n)});
  }
 };
 $('ulist').onchange=function(e){
  if(me.role!=='admin')return;var n=e.target.getAttribute('data-r'),v=e.target.value;if(!n)return;
  var u=users.filter(function(x){return x.name===n})[0];
  if(u.role==='admin'&&v==='user'&&admins()<2){note('Keep at least one admin.');return renderUsers()}
- mutate(function(s,f){f.users.filter(function(x){return x.name===n})[0].role=v});
+ mutate(function(s,f){f.users.filter(function(x){return x.name===n})[0].role=v},'Changed role of user '+n+' to '+v);
 };
 $('uf').onsubmit=async function(e){
  e.preventDefault();if(me.role!=='admin')return;var n=$('un').value.trim(),r=$('ur').value,p=$('up').value;
  if(await mutate(async function(s,f){
   if(f.users.some(function(x){return x.name.toLowerCase()===n.toLowerCase()}))throw new Error('That username already exists.');
-  f.users.push(await makeUser(n,r,p))}))$('uf').reset();
+  f.users.push(await makeUser(n,r,p))},'Added user '+n+' ('+r+')'))$('uf').reset();
 };
 $('tf').onsubmit=async function(e){
  e.preventDefault();if(me.role!=='admin')return;var v=$('tn').value.trim(),old=tok;tok=v;
- if(await mutate(function(s){s.token=v})){$('tf').reset();note('Token saved.')}else tok=old;
+ if(await mutate(function(s){s.token=v},'Replaced the GitHub token')){$('tf').reset();note('Token saved.')}else tok=old;
+};
+/* ---------- clear all data: admins only, password checked against the saved account ---------- */
+async function adminCheck(list,pw){
+ var u=list.filter(function(x){return x.name===me.name})[0];
+ if(!u||u.role!=='admin')throw new Error('Only an admin can clear the data.');
+ try{await unseal(await kek(pw,b64d(u.salt)),u.wk)}catch(e){throw new Error('Wrong password.')}
+}
+$('wipeBtn').onclick=function(){if(me.role!=='admin')return;$('wf').reset();$('wMsg').textContent='';$('wdlg').showModal();$('wPw').focus()};
+$('wCancel').onclick=function(){$('wdlg').close()};
+$('wdlg').addEventListener('close',function(){$('wPw').value=''});
+$('wf').onsubmit=async function(e){
+ e.preventDefault();if(me.role!=='admin'||$('wGo').disabled)return;var pw=$('wPw').value;
+ $('wGo').disabled=true;$('wMsg').textContent='';
+ try{await adminCheck(users,pw)}catch(x){$('wMsg').textContent=x.message;$('wGo').disabled=false;return}
+ $('wdlg').close();
+ var ok=await mutate(async function(s,f){await adminCheck(f.users,pw); // checked again against the latest saved accounts
+  s.orders=[];s.cogs=[];s.containers=[];s.chat=[];s.log=[]},'Cleared all data');
+ $('wGo').disabled=false;
+ if(ok){trkF=null;replyTo=null;setReply(null);['q','tq','cq','kq','hq'].forEach(function(i){$(i).value=''});render();note('All data has been cleared.')}
 };
 connect();
 })();

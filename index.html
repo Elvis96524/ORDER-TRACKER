@@ -210,6 +210,13 @@ th.mid,td.mid{text-align:center}
 @media (min-width:761px){#oHead th{padding:8px 5px}#rows td{padding:7px 5px}#rows .dw{gap:0}#rows .dw .dd{width:88px}#rows .cal{width:22px}#rows input.tm{width:54px}#rows input.plate{width:92px}#rows .rm:not(.plate){width:110px}#rows .cut{max-width:100px}#rows .acts button{padding:3px 8px}#rows .acts .x{padding:0}}
 .who .danger,.danger{color:var(--bad);border-color:var(--bad)}.danger:hover{background:var(--bad-bg)}
 .danger.solid,.danger.solid:hover{background:#e11d48;border-color:#e11d48;color:#fff}
+#atBar{border-top:1px solid var(--line);max-height:150px;overflow:auto;padding:4px}
+#atBar button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
+#atBar button.on{background:var(--soft);color:var(--brand);font-weight:650}
+.msg .at{color:var(--brand);font-weight:700}
+.msg .at.me{background:#fde68a;color:#78350f;border-radius:4px;padding:0 3px}
+.msg.tagged{border:2px solid #f59e0b}
+.chatbtn b.tag{background:#f59e0b}
 </style>
 </head>
 <body>
@@ -285,7 +292,8 @@ th.mid,td.mid{text-align:center}
   <div id="chatList" class="clist"></div>
   <div id="chatReply" class="creply" hidden></div>
   <div id="emojiBar" hidden></div>
-  <form id="chatForm"><input id="chatIn" placeholder="Write a message…" maxlength="500" autocomplete="off"><button type="button" id="emojiBtn" class="emobtn" aria-label="Emoji">😊</button><button class="primary">Send</button></form>
+  <div id="atBar" role="listbox" aria-label="Mention a user" hidden></div>
+  <form id="chatForm"><input id="chatIn" placeholder="Message or @name" maxlength="500" autocomplete="off"><button type="button" id="emojiBtn" class="emobtn" aria-label="Emoji">😊</button><button class="primary">Send</button></form>
  </div>
 </div>
 
@@ -608,7 +616,7 @@ $('setup').onsubmit=async function(e){
 };
 function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
-function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('lf').hidden=true;$('aMsg').textContent='Logging out…';
+function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
  Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
 
@@ -1185,11 +1193,60 @@ async function cogPdf(c){
  doc.save(String(c.no).replace(/[^A-Za-z0-9_-]+/g,'-')+'.pdf');
 }
 
+/* ---------- @ mentions in team messages ---------- */
+var atList=[],atSel=0,atStart=-1,WORD=/[\p{L}\p{N}_]/u;
+/* splits a message into plain text and @names; the longest matching name wins */
+function atParts(text,names){
+ var byLen=names.slice().sort(function(a,b){return b.length-a.length}),out=[],last=0;
+ for(var i=0;i<text.length;i++){
+  if(text[i]!=='@'||(i&&WORD.test(text[i-1])))continue;
+  var hit=byLen.filter(function(n){var end=i+1+n.length;return text.slice(i+1,end).toLowerCase()===n.toLowerCase()&&!(end<text.length&&WORD.test(text[end]))})[0];
+  if(!hit)continue;
+  out.push({t:text.slice(last,i)},{t:text.slice(i,i+1+hit.length),name:hit});last=i+1+hit.length;i=last-1;
+ }
+ out.push({t:text.slice(last)});return out;
+}
+function isMe(n){return !!me&&n.toLowerCase()===me.name.toLowerCase()}
+function tagsMe(m){return m.by!==me.name&&(m.mentions||[]).some(isMe)}
+function msgHtml(m){return atParts(m.text,m.mentions||[]).map(function(p){return p.name?'<span class="at'+(isMe(p.name)?' me':'')+'">'+esc(p.t)+'</span>':esc(p.t)}).join('')}
+function atHide(){atList=[];atStart=-1;$('atBar').hidden=true}
+function atDraw(){
+ $('atBar').innerHTML=atList.map(function(n,i){return '<button type="button" role="option" aria-selected="'+(i===atSel)+'" class="'+(i===atSel?'on':'')+'" data-i="'+i+'">@'+esc(n)+'</button>'}).join('');
+ var on=$('atBar').querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+/* shows matching users while an @name is being typed just before the cursor */
+function atUpdate(){
+ var i=$('chatIn'),before=i.value.slice(0,i.selectionStart),m=/(^|[^\p{L}\p{N}_])@([^@]{0,40})$/u.exec(before);
+ if(!m||!me)return atHide();
+ var q=m[2].toLowerCase(),names=users.map(function(u){return u.name});
+ if(/\s$/.test(q)&&names.some(function(n){return n.toLowerCase()===q.trim()}))return atHide();
+ var found=names.filter(function(n){return !isMe(n)&&n.toLowerCase().indexOf(q)===0}).sort(function(a,b){return a.localeCompare(b)});
+ if(!found.length)return atHide();
+ var start=before.length-m[2].length-1;if(start!==atStart||found.join()!==atList.join())atSel=0;
+ atStart=start;atList=found;$('emojiBar').hidden=true;$('atBar').hidden=false;atDraw();
+}
+function atPick(n){
+ var i=$('chatIn'),add='@'+n+' ',rest=i.value.slice(i.selectionStart).replace(/^ /,''),v=i.value.slice(0,atStart)+add+rest;
+ if(v.length>i.maxLength)return atHide();
+ var p=atStart+add.length;i.value=v;atHide();i.focus();i.setSelectionRange(p,p);
+}
+$('chatIn').addEventListener('input',atUpdate);
+$('chatIn').addEventListener('click',atUpdate);
+$('chatIn').addEventListener('keyup',function(e){if(['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key)>-1)atUpdate()});
+$('chatIn').addEventListener('keydown',function(e){
+ if($('atBar').hidden||e.isComposing)return;var n=atList.length;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();atSel=(atSel+(e.key==='ArrowDown'?1:n-1))%n;atDraw()}
+ else if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey)){e.preventDefault();atPick(atList[atSel])}
+ else if(e.key==='Escape'){e.preventDefault();atHide()}
+});
+$('atBar').onmousedown=function(e){e.preventDefault()}; // keep the cursor in the message box
+$('atBar').onclick=function(e){var b=e.target.closest('[data-i]');if(b)atPick(atList[+b.getAttribute('data-i')])};
+
 /* ---------- team messages (with emoji and reactions) ---------- */
 var EMO=['😀','😂','😊','😍','😎','🤔','😮','😢','😡','👍','👎','👏','🙏','🙌','👌','👀','🎉','🔥','💯','❤️','✅','❌','⚠️','⏰','📦','🚢','🚚','📄','🧾','📌'];
 var QUICK=['👍','❤️','😂','😮','🙏','✅'];
 $('emojiBar').innerHTML=EMO.map(function(e){return '<button type="button" data-e="'+e+'">'+e+'</button>'}).join('');
-$('emojiBtn').onclick=function(){$('emojiBar').hidden=!$('emojiBar').hidden};
+$('emojiBtn').onclick=function(){atHide();$('emojiBar').hidden=!$('emojiBar').hidden};
 $('emojiBar').onclick=function(e){
  var b=e.target.closest('[data-e]');if(!b)return;
  var i=$('chatIn'),em=b.getAttribute('data-e'),a=i.selectionStart==null?i.value.length:i.selectionStart,z=i.selectionEnd==null?a:i.selectionEnd;
@@ -1201,14 +1258,16 @@ function renderChat(){
  if(!me)return;
  var msgs=S.chat||[],seen=lastSeen();
  var unread=msgs.filter(function(m){return m.by!==me.name&&m.at>seen}).length;
- $('chatBadge').hidden=chatOpen||!unread;$('chatBadge').textContent=unread;
+ var tagged=msgs.filter(function(m){return m.at>seen&&tagsMe(m)}).length;
+ $('chatBadge').hidden=chatOpen||!unread;$('chatBadge').textContent=(tagged?'@ ':'')+unread;$('chatBadge').classList.toggle('tag',!!tagged);
+ $('chatBtn').title=tagged?'You were mentioned':'Team messages';
  if(!chatOpen)return;
  var list=$('chatList'),atEnd=list.scrollHeight-list.scrollTop-list.clientHeight<80;
  list.innerHTML=msgs.map(function(m){
   var q=m.replyTo&&msgs.filter(function(x){return x.id===m.replyTo})[0],mine=m.by===me.name,rx=m.rx||{};
   var chips=Object.keys(rx).filter(function(e){return rx[e].length}).map(function(e){return '<button class="rx'+(rx[e].indexOf(me.name)>-1?' on':'')+'" data-rx="'+m.id+'|'+e+'" title="'+esc(rx[e].join(', '))+'">'+e+' '+rx[e].length+'</button>'}).join('');
-  return '<div class="msg'+(mine?' mine':'')+'"><div class="mh"><b>'+esc(m.by)+'</b><span>'+new Date(m.at).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div>'+
-   (q?'<div class="quote">↩ '+esc(q.by)+': '+esc(q.text.slice(0,70))+'</div>':'')+'<div class="mt">'+esc(m.text)+'</div>'+
+  return '<div class="msg'+(mine?' mine':'')+(tagsMe(m)?' tagged':'')+'"><div class="mh"><b>'+esc(m.by)+'</b><span>'+new Date(m.at).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div>'+
+   (q?'<div class="quote">↩ '+esc(q.by)+': '+esc(q.text.slice(0,70))+'</div>':'')+'<div class="mt">'+msgHtml(m)+'</div>'+
    (chips?'<div class="rxbar">'+chips+'</div>':'')+
    (rxOpen===m.id?'<div class="rxbar">'+QUICK.map(function(e){return '<button class="rxp" data-rx="'+m.id+'|'+e+'">'+e+'</button>'}).join('')+'</div>':'')+
    '<div class="ma"><button data-r="'+m.id+'">Reply</button><button data-x="'+m.id+'">☺ React</button>'+(mine||me.role==='admin'?'<button data-d="'+m.id+'">Delete</button>':'')+'</div></div>'}).join('')||'<div class="cempty">No messages yet.<br>Write the first one 👋</div>';
@@ -1224,8 +1283,8 @@ function react(mid,em){
  mutate(function(s){var m=(s.chat||[]).filter(function(x){return x.id===mid})[0];if(!m)return;
   m.rx=m.rx||{};var a=m.rx[em]||(m.rx[em]=[]),i=a.indexOf(me.name);if(i>-1)a.splice(i,1);else a.push(me.name);if(!a.length)delete m.rx[em]});
 }
-$('chatBtn').onclick=function(){chatOpen=!chatOpen;$('chatBox').hidden=!chatOpen;if(chatOpen){renderChat();$('chatList').scrollTop=$('chatList').scrollHeight;$('chatIn').focus()}else renderChat()};
-$('chatClose').onclick=function(){chatOpen=false;$('chatBox').hidden=true;renderChat()};
+$('chatBtn').onclick=function(){atHide();chatOpen=!chatOpen;$('chatBox').hidden=!chatOpen;if(chatOpen){renderChat();$('chatList').scrollTop=$('chatList').scrollHeight;$('chatIn').focus()}else renderChat()};
+$('chatClose').onclick=function(){atHide();chatOpen=false;$('chatBox').hidden=true;renderChat()};
 $('chatList').onclick=function(e){
  var t=e.target.closest('button');if(!t)return;var id;
  if(id=t.getAttribute('data-r'))setReply(id);
@@ -1236,7 +1295,8 @@ $('chatList').onclick=function(e){
 $('chatForm').onsubmit=function(e){
  e.preventDefault();var t=$('chatIn').value.trim();if(!t)return;
  var m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),by:me.name,at:new Date().toISOString(),text:t,replyTo:replyTo||'',rx:{}};
- $('chatIn').value='';$('emojiBar').hidden=true;setReply(null);
+ atParts(t,users.map(function(u){return u.name})).forEach(function(p){if(p.name&&(m.mentions=m.mentions||[]).indexOf(p.name)<0)m.mentions.push(p.name)});
+ $('chatIn').value='';$('emojiBar').hidden=true;atHide();setReply(null);
  mutate(function(s){s.chat=s.chat||[];s.chat.push(m);if(s.chat.length>300)s.chat=s.chat.slice(-300)});
  setTimeout(function(){$('chatList').scrollTop=$('chatList').scrollHeight},50);
 };

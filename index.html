@@ -396,6 +396,19 @@ dialog.drawer[open]{display:flex}
  <div class="foot" style="padding:12px 24px 20px;margin:0"><button type="button" id="dEdit" class="primary">Edit order</button><button type="button" id="dClose2">Close</button></div>
 </dialog>
 
+<dialog id="ldlg">
+ <form id="ldf" method="dialog">
+  <h2>Record delivery</h2>
+  <div class="g">
+   <label class="full">Actual delivery date<span class="dw"><input type="text" class="dt" id="lDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Loading time<input id="lStart" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+   <label>End time<input id="lEnd" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+   <label class="full">Trailer number plate<input id="lPlate" maxlength="60" autocomplete="off"></label>
+  </div>
+  <div class="foot"><button type="button" id="lClear" class="danger">Clear record</button><button type="button" id="lCancel">Cancel</button><button class="primary">Save</button></div>
+ </form>
+</dialog>
+
 <dialog id="dlg">
  <form id="f" method="dialog">
   <h2 id="ttl">New order</h2>
@@ -407,11 +420,6 @@ dialog.drawer[open]{display:flex}
    <label>End user / Logistics<input id="endUser" list="eulist" required></label>
    <label>Place of delivery<input id="place" list="pllist" required></label>
    <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
-   <label>Loading time<input id="oStart" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
-   <label>End time<input id="oEnd" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
-   <label class="full">Trailer number plate<input id="oPlate" maxlength="60" placeholder="e.g. QAA 1234"></label>
-   <div class="full chks"><label class="chk"><input type="checkbox" id="oRes"> Reservation</label><label class="chk"><input type="checkbox" id="oDec"> Declaration</label></div>
-   <label class="full">COG<select id="ocog"></select></label>
   </div>
   <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
  </form>
@@ -788,6 +796,12 @@ var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return 
 function rdBtn(o){
  var r=!!o.reservation,d=!!o.declaration,txt='Reservation: '+(r?'done':'not yet')+' · Declaration: '+(d?'done':'not yet')+(o.cancelled?'':' (click to change)');
  return '<button class="rdc'+(r&&d?' full':'')+'" data-rd="'+o.id+'" style="--l:'+(r?'var(--rd)':'transparent')+';--r:'+(d?'var(--rd)':'transparent')+'" title="'+txt+'" aria-label="'+txt+'"'+(o.cancelled?' disabled':'')+'></button>'}
+/* actual delivery: one button records the delivery date, loading time, end time and trailer plate */
+function delBtn(o){
+ if(o.cancelled)return '–';
+ var info=[o.loadStart||o.loadEnd?'Loading '+(o.loadStart||'?')+' – '+(o.loadEnd||'?'):'',o.trailer?'Trailer '+o.trailer:''].filter(Boolean).join(' · ');
+ return o.delDate?'<button class="st ok" data-del="'+o.id+'" title="'+esc(info||'Click to update')+'">'+fmt(o.delDate)+' ▾</button>'
+  :'<button class="st wait" data-del="'+o.id+'" title="Record delivery, loading time, end time and trailer plate">Record ▾</button>'}
 function ordTags(o){
  if(o.cancelled)return [['bad','Cancelled']];
  return [o.delDate?['ok','Delivered']:ovd(o)?['bad','Overdue']:o.estDate?['wait','Due '+fmt(o.estDate).slice(0,6)]:['mute','Not scheduled'],
@@ -806,10 +820,7 @@ var ordCols=[
  {k:'cog',t:'COG',val:function(o){return o.cog},html:cogCell},
  {k:'rd',t:'Reservation / Declaration',h:'Reserv. /<br>Decl.',th:'mid',val:function(o){return (o.reservation?1:0)+(o.declaration?1:0)+''},html:rdBtn},
  {k:'est',t:'Estimate delivery date',h:'Estimate<br>delivery',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
- {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
- {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
- {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
- {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
+ {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:delBtn},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,
@@ -1009,35 +1020,25 @@ $('bakBtn').onclick=function(){
 };
 
 /* ---------- orders ---------- */
-function fillOcog(sel){
- var vn=ncmp($('vessel').value),opts=cogs().filter(function(c){return (!c.cancelled&&ncmp(c.vessel)===vn)||c.no===sel});
- $('ocog').innerHTML='<option value="">– No COG yet –</option>'+opts.map(function(c){return '<option value="'+esc(c.no)+'">'+esc(c.no)+'</option>'}).join('')+'<option value="__new">➕ Create new COG…</option>';
- $('ocog').value=sel||'';
-}
 function openForm(o){
  editId=o?o.id:null;$('ttl').textContent=o?'Edit order':'New order';fillVessels();
  $('orderNo').value=o?o.orderNo:'';$('vessel').value=o?o.vessel:'';$('client').value=o?(o.client||''):'';
  $('endUser').value=o?(o.endUser||''):'';$('place').value=o?(o.place||''):'';dset('recvDate',o?o.recvDate:today);
- $('oCode').value=o?(o.code||''):'';$('oCode').required=!o;tset('oStart',o?o.loadStart:'');tset('oEnd',o?o.loadEnd:'');$('oPlate').value=o?(o.trailer||''):'';$('oRes').checked=!!(o&&o.reservation);$('oDec').checked=!!(o&&o.declaration);
- fillOcog(o?(o.cog||''):'');
+ $('oCode').value=o?(o.code||''):'';$('oCode').required=!o;
  $('dlg').showModal();$('orderNo').focus();
 }
-$('vessel').oninput=function(){fillOcog($('ocog').value)};
 $('add').onclick=function(){if(page==='cog')openCog(null);else if(page==='cont')openCont(null);else openForm()};
 $('cancel').onclick=function(){$('dlg').close()};
 $('f').onsubmit=function(e){
- e.preventDefault();var cg=$('ocog').value,isNew=cg==='__new',code=UC($('oCode').value.trim());
+ e.preventDefault();var code=UC($('oCode').value.trim());
  if(code&&!CODE_OK.test(code))return note(CODE_MSG);
- if(isNew&&!code)return note('Please enter the code first. It is needed for the COG number.');
- var v={orderNo:UC($('orderNo').value.trim()),code:code,vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:dget('recvDate'),
-  loadStart:tget('oStart'),loadEnd:tget('oEnd'),trailer:UC($('oPlate').value.trim()),reservation:$('oRes').checked,declaration:$('oDec').checked,cog:isNew?'':cg};
+ var v={orderNo:UC($('orderNo').value.trim()),code:code,vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:dget('recvDate')};
  var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),t='';
  var go=function(){$('dlg').close();
  mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0],added=!o;
   if(!o){o={id:nid,estDate:'',delDate:'',remarks:'',trkRemarks:'',cancelled:false,doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};o.ref=nextRef(s,v.recvDate);s.orders.push(o)}
   var ch=changes(o,v,OLBL);Object.assign(o,v);
   t=added?'Added order '+oName(o)+', vessel '+o.vessel:(ch?'Edited order '+oName(o)+': '+ch:'')},function(){return t});
- if(isNew)openCog(null,{vessel:v.vessel,orderId:nid,attn:v.endUser,port:v.place,code:code});
  };
  var old=id&&find(id),keyChanged=!old||ncmp(old.orderNo)!==ncmp(v.orderNo)||ncmp(old.client)!==ncmp(v.client);
  var dup=keyChanged&&data.filter(function(x){return !x.cancelled&&x.id!==id&&ncmp(x.orderNo)===ncmp(v.orderNo)&&ncmp(x.client)===ncmp(v.client)})[0];
@@ -1067,6 +1068,19 @@ function cycleRd(id){var t='';mutate(function(s){t='';var o=s.orders.filter(func
  var r=!!o.reservation,d=!!o.declaration;
  if(!r){o.reservation=true}else if(!d){o.declaration=true}else{o.reservation=false;o.declaration=false}
  t='Order '+oName(o)+': Reservation → '+shown(!!o.reservation)+'; Declaration → '+shown(!!o.declaration)},function(){return t})}
+var lId=null;
+function openDelivery(id){var o=find(id);if(!o||o.cancelled)return;lId=id;
+ dset('lDate',o.delDate||today);tset('lStart',o.loadStart);tset('lEnd',o.loadEnd);$('lPlate').value=o.trailer||'';$('lClear').hidden=!o.delDate;
+ $('ldlg').showModal();$('lStart').focus()}
+$('lCancel').onclick=function(){$('ldlg').close()};
+$('ldf').onsubmit=function(e){
+ e.preventDefault();var id=lId,t='',v={delDate:dget('lDate'),loadStart:tget('lStart'),loadEnd:tget('lEnd'),trailer:UC($('lPlate').value.trim())};
+ if(!v.delDate)return note(DATE_MSG);
+ $('ldlg').close();
+ mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o)return;var ch=changes(o,v,OLBL);if(!ch)return;Object.assign(o,v);t='Recorded delivery for order '+oName(o)+': '+ch},function(){return t});
+};
+$('lClear').onclick=function(){var id=lId,t='';$('ldlg').close();
+ mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o||!o.delDate)return;o.delDate='';o.loadStart='';o.loadEnd='';o.trailer='';t='Cleared the delivery record for order '+oName(o)},function(){return t})};
 function setField(id,k,v){var t='';mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o||String(o[k]||'')===v)return;
  o[k]=v;t='Order '+oName(o)+': '+OLBL[k]+' → '+shown(v)},function(){return t})}
 function fieldChange(e){
@@ -1084,7 +1098,8 @@ $('rows').onchange=fieldChange;$('trkRows').onchange=fieldChange;
 $('rows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
- if(id=t.getAttribute('data-rd'))cycleRd(id);
+ if(id=t.getAttribute('data-del'))openDelivery(id);
+ else if(id=t.getAttribute('data-rd'))cycleRd(id);
  else if(id=t.getAttribute('data-e'))openForm(find(id));
  else if(id=t.getAttribute('data-newcog')){var o=find(id);openCog(null,{vessel:o.vessel,orderId:id,attn:o.endUser,port:o.place,code:o.code})}
  else if(id=t.getAttribute('data-gocog')){$('cq').value=id;showPage('cog')}

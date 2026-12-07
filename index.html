@@ -282,6 +282,14 @@ dialog.drawer[open]{display:flex}
  .brand{width:100%}.tabs{overflow-x:auto;max-width:100%;flex:1 1 100%;padding-bottom:4px}.hero .tab{flex:none;white-space:nowrap;padding:7px 13px;font-size:14px}
  .bar input[type=search]{flex:1 1 100%}
 }
+/* chat on the right */
+.chatbtn,.chatbox{left:auto;right:16px}
+/* reservation / declaration circle: left half = reservation, right half = declaration */
+:root{--rd:#10d070}
+.rdc{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--rd);background:conic-gradient(var(--r) 0 180deg,var(--l) 180deg 360deg);box-shadow:0 0 0 0 transparent;transition:transform .1s,box-shadow .15s}
+.rdc.full{box-shadow:0 0 10px rgba(16,208,112,.55)}
+.rdc:hover{background:conic-gradient(var(--r) 0 180deg,var(--l) 180deg 360deg);transform:scale(1.12)}
+.rdc:disabled{opacity:.4;cursor:default;transform:none}
 </style>
 </head>
 <body>
@@ -777,6 +785,9 @@ function invBtn(o){if(o.cancelled)return '–';return o.invStatus==='done'?'<but
 
 /* column definitions: k = sort key, val = value used for sorting, html = cell content */
 var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return '<button class="lnk ref" data-det="'+o.id+'" title="Open details">'+esc(o.ref)+'</button>'}};
+function rdBtn(o){
+ var r=!!o.reservation,d=!!o.declaration,txt='Reservation: '+(r?'done':'not yet')+' · Declaration: '+(d?'done':'not yet')+(o.cancelled?'':' (click to change)');
+ return '<button class="rdc'+(r&&d?' full':'')+'" data-rd="'+o.id+'" style="--l:'+(r?'var(--rd)':'transparent')+';--r:'+(d?'var(--rd)':'transparent')+'" title="'+txt+'" aria-label="'+txt+'"'+(o.cancelled?' disabled':'')+'></button>'}
 function ordTags(o){
  if(o.cancelled)return [['bad','Cancelled']];
  return [o.delDate?['ok','Delivered']:ovd(o)?['bad','Overdue']:o.estDate?['wait','Due '+fmt(o.estDate).slice(0,6)]:['mute','Not scheduled'],
@@ -793,14 +804,12 @@ var ordCols=[
  {k:'eu',t:'End user / Logistics',h:'End user /<br>Logistics',val:function(o){return o.endUser},html:function(o){return cut(o.endUser)}},
  {k:'pl',t:'Place of delivery',h:'Place of<br>delivery',val:function(o){return o.place},html:function(o){return cut(o.place)}},
  {k:'cog',t:'COG',val:function(o){return o.cog},html:cogCell},
- {k:'res',t:'Reservation',th:'mid',val:function(o){return o.reservation?'1':'0'},html:function(o){return okBox(o,'reservation','Reservation')}},
- {k:'dec',t:'Declaration',th:'mid',val:function(o){return o.declaration?'1':'0'},html:function(o){return okBox(o,'declaration','Declaration')}},
+ {k:'rd',t:'Reservation / Declaration',h:'Reserv. /<br>Decl.',th:'mid',val:function(o){return (o.reservation?1:0)+(o.declaration?1:0)+''},html:rdBtn},
  {k:'est',t:'Estimate delivery date',h:'Estimate<br>delivery',val:function(o){return o.estDate},html:function(o){return dateIn(o.estDate,'data-ed="'+o.id+'"','Estimate delivery date')}},
  {k:'act',t:'Actual delivery date',h:'Actual<br>delivery',val:function(o){return o.delDate},html:function(o){return dateIn(o.delDate,'data-dd="'+o.id+'"','Actual delivery date')}},
  {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
  {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
  {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
- {k:'stat',t:'Status',val:function(o){return o.cancelled?'9':(o.delDate?'3':ovd(o)?'0':'1')},html:function(o){return '<div class="tags">'+tagsHtml(o)+'</div>'}},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,
@@ -1053,6 +1062,11 @@ $('sf').onsubmit=async function(e){
   if(k==='do'){o.doStatus='yes';o.doDate=d;t='DO returned on '+dmy(d)+' for order '+oName(o)}
   else{o.invStatus='done';o.invDate=d;o.invNo=n;t='Invoiced order '+oName(o)+' on '+dmy(d)+(n?', invoice no. '+n:'')}},function(){return t});
 };
+/* click the circle: reservation, then declaration, then back to empty */
+function cycleRd(id){var t='';mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o||o.cancelled)return;
+ var r=!!o.reservation,d=!!o.declaration;
+ if(!r){o.reservation=true}else if(!d){o.declaration=true}else{o.reservation=false;o.declaration=false}
+ t='Order '+oName(o)+': Reservation → '+shown(!!o.reservation)+'; Declaration → '+shown(!!o.declaration)},function(){return t})}
 function setField(id,k,v){var t='';mutate(function(s){t='';var o=s.orders.filter(function(x){return x.id===id})[0];if(!o||String(o[k]||'')===v)return;
  o[k]=v;t='Order '+oName(o)+': '+OLBL[k]+' → '+shown(v)},function(){return t})}
 function fieldChange(e){
@@ -1070,7 +1084,8 @@ $('rows').onchange=fieldChange;$('trkRows').onchange=fieldChange;
 $('rows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
- if(id=t.getAttribute('data-e'))openForm(find(id));
+ if(id=t.getAttribute('data-rd'))cycleRd(id);
+ else if(id=t.getAttribute('data-e'))openForm(find(id));
  else if(id=t.getAttribute('data-newcog')){var o=find(id);openCog(null,{vessel:o.vessel,orderId:id,attn:o.endUser,port:o.place,code:o.code})}
  else if(id=t.getAttribute('data-gocog')){$('cq').value=id;showPage('cog')}
 };

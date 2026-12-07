@@ -200,8 +200,6 @@ input.cb{width:18px;height:18px;padding:0;margin:0;cursor:pointer}
 @media (min-width:761px){table{font-size:13px}.cut{max-width:120px}}
 .dw{display:flex;align-items:center;gap:4px}label .dw{margin-top:5px}
 label .dw input{margin-top:0}.dw .dt{flex:1;min-width:0}.dw .dd{flex:none;width:104px}
-.cal{position:relative;flex:none;width:28px;height:28px;display:grid;place-items:center;font-size:15px}
-.cal input[type=date]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 input.tm{width:76px;padding:4px 8px;font-size:13px}label input.tm{width:100%;padding:11px 14px;font-size:inherit}
 input.bad{border-color:var(--bad);outline:2px solid var(--bad)}
 input.plate{width:120px}
@@ -209,7 +207,7 @@ td.wrapcell{white-space:normal;word-break:break-word}
 @media (max-width:760px){input.tm,input.plate{width:130px}label input.tm{width:100%}}
 #oHead th{white-space:nowrap;vertical-align:middle;line-height:1.3;letter-spacing:.2px;font-size:11.5px}
 th.mid,td.mid{text-align:center}
-@media (min-width:761px){#oHead th{padding:8px 5px}#rows td{padding:7px 5px}#rows .dw{gap:0}#rows .dw .dd{width:88px}#rows .cal{width:22px}#rows input.tm{width:54px}#rows input.plate{width:92px}#rows .rm:not(.plate){width:110px}#rows .cut{max-width:100px}#rows .acts button{padding:3px 8px}#rows .acts .x{padding:0}}
+@media (min-width:761px){#oHead th{padding:8px 5px}#rows td{padding:7px 5px}#rows .dw{gap:0}#rows .dw .dd{width:88px}#rows input.tm{width:54px}#rows input.plate{width:92px}#rows .rm:not(.plate){width:110px}#rows .cut{max-width:100px}#rows .acts button{padding:3px 8px}#rows .acts .x{padding:0}}
 .who .danger,.danger{color:var(--bad);border-color:var(--bad)}.danger:hover{background:var(--bad-bg)}
 .danger.solid,.danger.solid:hover{background:#e11d48;border-color:#e11d48;color:#fff}
 #atBar{border-top:1px solid var(--line);max-height:150px;overflow:auto;padding:4px}
@@ -400,7 +398,7 @@ dialog.drawer[open]{display:flex}
  <form id="ldf" method="dialog">
   <h2>Record delivery</h2>
   <div class="g">
-   <label class="full">Actual delivery date<span class="dw"><input type="text" class="dt" id="lDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label class="full">Actual delivery date<span class="dw"><input type="text" class="dt" id="lDate" inputmode="numeric" maxlength="10" autocomplete="off" required></span></label>
    <label>Loading time<input id="lStart" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
    <label>End time<input id="lEnd" class="tm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
    <label class="full">Trailer number plate<input id="lPlate" maxlength="60" autocomplete="off"></label>
@@ -419,7 +417,7 @@ dialog.drawer[open]{display:flex}
    <label>Client<input id="client" list="clist" required></label>
    <label>End user / Logistics<input id="endUser" list="eulist" required></label>
    <label>Place of delivery<input id="place" list="pllist" required></label>
-   <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label class="full">Date order received<span class="dw"><input type="text" class="dt" id="recvDate" inputmode="numeric" maxlength="10" autocomplete="off" required></span></label>
   </div>
   <div class="foot"><button type="button" id="cancel">Cancel</button><button class="primary">Save order</button></div>
  </form>
@@ -432,7 +430,7 @@ dialog.drawer[open]{display:flex}
    <label>Code<input id="cCode" list="codelist" maxlength="10" placeholder="e.g. PEX"></label>
    <label>COG number (automatic)<input id="cNo" maxlength="48" placeholder="Enter a code first" autocomplete="off"></label>
    <label>Location (vessel)<input id="cVessel" list="vlist" required maxlength="80"></label>
-   <label>Date<span class="dw"><input type="text" class="dt" id="cDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Date<span class="dw"><input type="text" class="dt" id="cDate" inputmode="numeric" maxlength="10" autocomplete="off" required></span></label>
    <label>Attn<input id="cAttn"></label>
    <label>Port of<input id="cPort"></label>
    <label>Via<input id="cVia"></label>
@@ -461,12 +459,12 @@ dialog.drawer[open]{display:flex}
    <label>Height<input id="kH" inputmode="decimal"></label>
    <label>Container weight (KG)<input id="kTare" inputmode="decimal"></label>
    <label>Gross weight (KG)<input id="kGross" inputmode="decimal"></label>
-   <label>Expiry date<span class="dw"><input type="text" class="dt" id="kExp" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label>Expiry date<span class="dw"><input type="text" class="dt" id="kExp" inputmode="numeric" maxlength="10" autocomplete="off"></span></label>
    <label>Rental / Purchase<select id="kOwn"><option value="PURCHASE">Purchase</option><option value="RENTAL">Rental</option></select></label>
    <div class="full chks"><label class="chk"><input type="checkbox" id="kCoc"> COC checked</label><label class="chk"><input type="checkbox" id="kMpi"> MPI checked</label></div>
    <div class="full g" id="kHire" hidden>
-    <label>On-hire date<span class="dw"><input type="text" class="dt" id="kOn" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
-    <label>Off-hire date<span class="dw"><input type="text" class="dt" id="kOff" inputmode="numeric" maxlength="10" autocomplete="off"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+    <label>On-hire date<span class="dw"><input type="text" class="dt" id="kOn" inputmode="numeric" maxlength="10" autocomplete="off"></span></label>
+    <label>Off-hire date<span class="dw"><input type="text" class="dt" id="kOff" inputmode="numeric" maxlength="10" autocomplete="off"></span></label>
    </div>
   </div>
   <div class="foot"><button type="button" id="kCancel">Cancel</button><button class="primary">Save container</button></div>
@@ -480,7 +478,7 @@ dialog.drawer[open]{display:flex}
   <h2 id="sTtl">Update status</h2>
   <div class="g">
    <label class="full" id="sNoWrap">Invoice number<input id="sNo" placeholder="optional"></label>
-   <label class="full"><span id="sDateLbl">Date</span><span class="dw"><input type="text" class="dt" id="sDate" inputmode="numeric" maxlength="10" autocomplete="off" required><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span></label>
+   <label class="full"><span id="sDateLbl">Date</span><span class="dw"><input type="text" class="dt" id="sDate" inputmode="numeric" maxlength="10" autocomplete="off" required></span></label>
   </div>
   <div class="foot"><button type="button" id="sUndo">Set back to pending</button><button type="button" id="sCancel">Cancel</button><button class="primary" id="sSave">Save</button></div>
  </form>
@@ -550,7 +548,7 @@ cfg.branch=cfg.branch||'main';
 var tok='',dekRaw=null,dekKey=null,S={orders:[],token:''},me=null,users=[],data=[],editId=null,filter='all',pTarget='',sId=null,sKind=null,timer=null;
 var today=(function(d){return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)})(new Date()); // local date
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function fmt(d){if(!d)return '–';var p=d.split('-'),m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+' '+m[+p[1]-1]+' '+p[0]}
+function fmt(d){return d?dmy(d):'–'}
 function late(o){return !o.cancelled&&o.doStatus!=='yes'&&o.delDate&&(new Date(today)-new Date(o.delDate))/864e5>7}
 function find(i){return data.filter(function(x){return x.id===i})[0]}
 var mRes=null;
@@ -804,7 +802,7 @@ function delBtn(o){
   :'<button class="st wait" data-del="'+o.id+'" title="Record delivery, loading time, end time and trailer plate">Record ▾</button>'}
 function ordTags(o){
  if(o.cancelled)return [['bad','Cancelled']];
- return [o.delDate?['ok','Delivered']:ovd(o)?['bad','Overdue']:o.estDate?['wait','Due '+fmt(o.estDate).slice(0,6)]:['mute','Not scheduled'],
+ return [o.delDate?['ok','Delivered']:ovd(o)?['bad','Overdue']:o.estDate?['wait','Due '+dmy(o.estDate).slice(0,5)]:['mute','Not scheduled'],
   o.doStatus==='yes'?['ok','DO ✓']:['wait','DO pending'],o.invStatus==='done'?['ok','Invoiced']:['inv','To invoice']];
 }
 function tagsHtml(o){return ordTags(o).map(function(t){return '<span class="tag '+t[0]+'">'+esc(t[1])+'</span>'}).join('')}
@@ -912,12 +910,7 @@ document.addEventListener('input',function(e){var t=e.target;if(!isDT(t))return;
  checkField(t)},true);
 document.addEventListener('change',function(e){var t=e.target;
  if(isDT(t)){if(checkField(t)){var v=t.classList.contains('dt')?parseD(t.value):parseT(t.value);if(v)t.value=t.classList.contains('dt')?dmy(v):v}else t.classList.add('bad');return}
- /* date chosen from the calendar button: copy it into the typing box */
- if(t.type==='date'&&t.parentNode.classList.contains('cal')){e.stopPropagation();var box=t.parentNode.parentNode.querySelector('.dt');
-  box.value=dmy(t.value);box.dispatchEvent(new Event('input',{bubbles:true}));box.dispatchEvent(new Event('change',{bubbles:true}))}
 },true);
-document.addEventListener('click',function(e){var t=e.target;
- if(t.type==='date'&&t.parentNode.classList.contains('cal')){t.value=parseD(t.parentNode.parentNode.querySelector('.dt').value);try{t.showPicker()}catch(x){}}});
 /* select the whole value on entering the box, so a new date or time can be typed straight over it */
 var fresh=null;
 document.addEventListener('focusin',function(e){var t=e.target;if(isDT(t)){fresh=t;t.select()}});
@@ -929,7 +922,7 @@ function dset(id,iso){var t=$(id);t.value=iso?dmy(iso):'';t.setCustomValidity(''
 function dget(id){return parseD($(id).value)}
 function tset(id,v){var t=$(id);t.value=v||'';t.setCustomValidity('');t.classList.remove('bad')}
 function tget(id){return parseT($(id).value)}
-function dateIn(iso,attr,label){return '<span class="dw"><input type="text" class="dt dd" '+attr+' value="'+dmy(iso)+'" maxlength="10" inputmode="numeric" autocomplete="off" aria-label="'+label+'"><span class="cal" title="Open calendar">📅<input type="date" tabindex="-1" aria-label="Open calendar"></span></span>'}
+function dateIn(iso,attr,label){return '<span class="dw"><input type="text" class="dt dd" '+attr+' value="'+dmy(iso)+'" maxlength="10" inputmode="numeric" autocomplete="off" aria-label="'+label+'"></span>'}
 function okBox(o,f,label){return '<input type="checkbox" class="cb" data-ok="'+o.id+'" data-f="'+f+'"'+(o[f]?' checked':'')+' aria-label="'+label+'">'}
 function tmIn(o,f,label){return '<input type="text" class="tm" data-tm="'+o.id+'" data-f="'+f+'" value="'+esc(o[f]||'')+'" maxlength="5" inputmode="numeric" autocomplete="off" aria-label="'+label+'">'}
 
@@ -1474,7 +1467,7 @@ function renderChat(){
  list.innerHTML=msgs.map(function(m){
   var q=m.replyTo&&msgs.filter(function(x){return x.id===m.replyTo})[0],mine=m.by===me.name,rx=m.rx||{};
   var chips=Object.keys(rx).filter(function(e){return rx[e].length}).map(function(e){return '<button class="rx'+(rx[e].indexOf(me.name)>-1?' on':'')+'" data-rx="'+m.id+'|'+e+'" title="'+esc(rx[e].join(', '))+'">'+e+' '+rx[e].length+'</button>'}).join('');
-  return '<div class="msg'+(mine?' mine':'')+(tagsMe(m)?' tagged':'')+'"><div class="mh"><b>'+esc(m.by)+'</b><span>'+new Date(m.at).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div>'+
+  return '<div class="msg'+(mine?' mine':'')+(tagsMe(m)?' tagged':'')+'"><div class="mh"><b>'+esc(m.by)+'</b><span>'+when(m.at)+'</span></div>'+
    (q?'<div class="quote">↩ '+esc(q.by)+': '+esc(q.text.slice(0,70))+'</div>':'')+'<div class="mt">'+msgHtml(m)+'</div>'+
    (chips?'<div class="rxbar">'+chips+'</div>':'')+
    (rxOpen===m.id?'<div class="rxbar">'+QUICK.map(function(e){return '<button class="rxp" data-rx="'+m.id+'|'+e+'">'+e+'</button>'}).join('')+'</div>':'')+

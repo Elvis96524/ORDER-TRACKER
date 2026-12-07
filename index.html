@@ -15,7 +15,9 @@
 
 <style>
 :root{--bg:#f3f4fb;--card:#fff;--ink:#1c2036;--mute:#6a7088;--line:#e6e8f4;--brand:#4f46e5;--soft:#eef0ff;--ok:#047857;--ok-bg:#d9f7e8;--wait:#b45309;--wait-bg:#fff0cc;--bad:#be123c;--bad-bg:#ffe1e7;--inv:#7c3aed;--inv-bg:#efe5ff;--r:18px;--sh:0 8px 28px rgba(79,70,229,.12)}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1020;--card:#171a30;--ink:#eceefb;--mute:#9aa0c0;--line:#2a2e4d;--brand:#9aa1ff;--soft:#222650;--ok:#5be3a8;--ok-bg:#0f3a2b;--wait:#ffc766;--wait-bg:#3d2c0c;--bad:#ff8aa0;--bad-bg:#43182a;--inv:#c4a5ff;--inv-bg:#2f2058;--sh:0 8px 28px rgba(0,0,0,.4)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1020;--card:#171a30;--ink:#eceefb;--mute:#9aa0c0;--line:#2a2e4d;--brand:#9aa1ff;--soft:#222650;--ok:#5be3a8;--ok-bg:#0f3a2b;--wait:#ffc766;--wait-bg:#3d2c0c;--bad:#ff8aa0;--bad-bg:#43182a;--inv:#c4a5ff;--inv-bg:#2f2058;--sh:0 8px 28px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1020;--card:#171a30;--ink:#eceefb;--mute:#9aa0c0;--line:#2a2e4d;--brand:#9aa1ff;--soft:#222650;--ok:#5be3a8;--ok-bg:#0f3a2b;--wait:#ffc766;--wait-bg:#3d2c0c;--bad:#ff8aa0;--bad-bg:#43182a;--inv:#c4a5ff;--inv-bg:#2f2058;--sh:0 8px 28px rgba(0,0,0,.4)}
+:root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .hero{background:linear-gradient(120deg,#3b46d9,#7c3aed 55%,#ec4899);color:#fff;border-radius:0 0 30px 30px;box-shadow:var(--sh);padding-bottom:8px}
@@ -217,6 +219,69 @@ th.mid,td.mid{text-align:center}
 .msg .at.me{background:#fde68a;color:#78350f;border-radius:4px;padding:0 3px}
 .msg.tagged{border:2px solid #f59e0b}
 .chatbtn b.tag{background:#f59e0b}
+/* ---- improvements: header, menu, filters, status tags, detail panel, toast ---- */
+.hero{background:var(--card);color:var(--ink);border-radius:0;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(30,30,80,.07);padding-bottom:10px}
+.hero button{background:transparent;border-color:var(--line);color:var(--ink)}
+.hero button:hover{background:var(--soft)}
+.hero .tab{border-color:transparent;color:var(--mute);padding:7px 16px}
+.hero .tab.on,.hero .tab.on:hover{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(79,70,229,.3)}
+.hero .primary,.hero .primary:hover{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-color:transparent;color:#fff}
+.tb{display:inline-block;min-width:19px;margin-left:7px;padding:0 6px;border-radius:999px;background:#e11d48;color:#fff;font-size:11.5px;font-weight:700;line-height:19px;text-align:center}
+.tb.amber{background:#f59e0b}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;z-index:40;display:flex;flex-direction:column;gap:2px}
+.who .menu button{border:0;text-align:left;border-radius:8px;padding:9px 12px;font-size:14px;width:100%;background:transparent}
+.who .menu button:hover{background:var(--soft)}
+.who .menu .danger{color:var(--bad)}
+.vsel{width:auto;max-width:210px;padding:9px 12px;font-size:14px;flex:none}
+.cbar .chip{font-size:14px}
+.c-ovd b{background:var(--bad-bg);color:var(--bad)}.c-rd b,.c-nocog b{background:var(--soft);color:var(--brand)}
+.chip.on.c-ovd{background:linear-gradient(135deg,#f43f5e,#e11d48)}
+.chip.on.c-rd,.chip.on.c-nocog{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;min-width:118px;max-width:178px}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:650;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.wait{background:var(--wait-bg);color:var(--wait)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}.tag.inv{background:var(--inv-bg);color:var(--inv)}
+.tag.mute{background:var(--soft);color:var(--mute)}
+.lnk{border:0;background:none;padding:0;color:var(--brand);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.lnk:hover{background:none;text-decoration:underline}
+dialog.drawer{margin:0 0 0 auto;width:min(470px,100vw);height:100vh;max-height:100vh;border-radius:22px 0 0 22px;flex-direction:column}
+dialog.drawer[open]{display:flex}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:22px 24px 8px}
+.dhead h2{margin:0 0 6px;font-size:21px;color:var(--brand)}
+.dhead>button{border-radius:50%;width:34px;height:34px;padding:0}
+#dBody{padding:6px 24px 10px;overflow:auto;flex:1}
+.dl{display:grid;grid-template-columns:132px 1fr;gap:7px 12px;font-size:14.5px;margin:6px 0}
+.dl dt{color:var(--mute)}.dl dd{margin:0;font-weight:550;word-break:break-word}
+.dh2{margin:20px 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--brand)}
+.kchips{display:flex;flex-wrap:wrap;gap:6px}
+.hl{font-size:13.5px;border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:0 0 8px;color:var(--ink)}
+.hl span{display:block;color:var(--mute);font-size:12.5px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2036;color:#fff;border-radius:14px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;z-index:60;box-shadow:0 12px 36px rgba(0,0,0,.35);max-width:92vw;font-size:14.5px}
+#toast button{background:rgba(255,255,255,.2);border:0;color:#fff;padding:6px 16px;border-radius:999px;font-weight:700}
+@media (min-width:761px){
+ table{font-size:13.5px}th,#oHead th{font-size:12px;padding:10px 7px}#rows td{padding:9px 7px}.rm{font-size:13px}.dd{font-size:13px}
+ #oHead th:nth-child(-n+2),#rows td:nth-child(-n+2){position:sticky;z-index:2}
+ #oHead th:nth-child(1),#rows td:nth-child(1){left:0;min-width:104px;max-width:104px}
+ #oHead th:nth-child(2),#rows td:nth-child(2){left:104px;min-width:132px}
+ #oHead th:nth-child(-n+2){background:var(--soft)}
+ #rows td:nth-child(-n+2){background:var(--card)}
+ #rows tr:hover td:nth-child(-n+2){background:var(--soft)}
+ #rows tr.late td:nth-child(-n+2){background:var(--bad-bg)}
+ #oHead th:nth-child(2),#rows td:nth-child(2){box-shadow:3px 0 6px -3px rgba(30,30,80,.25)}
+}
+@media (max-width:760px){
+ .list{background:transparent;border:0;box-shadow:none;overflow:visible}
+ tbody tr{background:var(--card);border:1px solid var(--line)!important;border-radius:16px;margin:0 0 12px;box-shadow:var(--sh)}
+ tbody tr:hover{background:var(--card)}
+ .tags{justify-content:flex-end;max-width:none}
+ .cbar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}.cbar .chip{flex:none}
+ .bar{flex-wrap:wrap}.vsel{max-width:none;flex:1 1 140px}
+ dialog.drawer{border-radius:0}
+ .menu{right:auto;left:0}
+ .brand{width:100%}.tabs{overflow-x:auto;max-width:100%;flex:1 1 100%;padding-bottom:4px}.hero .tab{flex:none;white-space:nowrap;padding:7px 13px;font-size:14px}
+ .bar input[type=search]{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -254,16 +319,26 @@ th.mid,td.mid{text-align:center}
 <div id="app" hidden>
  <header class="hero"><div class="top">
   <div class="brand"><h1>Vessel Order Tracker</h1>
-   <div class="tabs"><button class="tab on" data-pg="orders">Orders</button><button class="tab" data-pg="trk">DO &amp; Invoice tracker</button><button class="tab" data-pg="cog">COG register</button><button class="tab" data-pg="cont">Containers</button><button class="tab" data-pg="hist">History</button></div></div>
+   <div class="tabs"><button class="tab on" data-pg="orders">Orders<span class="tb" id="tb_orders" hidden></span></button><button class="tab" data-pg="trk">DO &amp; Invoice tracker<span class="tb" id="tb_trk" hidden></span></button><button class="tab" data-pg="cog">COG register</button><button class="tab" data-pg="cont">Containers<span class="tb" id="tb_cont" hidden></span></button><button class="tab" data-pg="hist">History</button></div></div>
   <div style="display:flex;gap:8px"><button class="primary" id="add">+ New order</button></div>
  </div></header>
  <div class="who">
   <span>Signed in as <b id="meName"></b></span><span id="msg"></span><span class="grow"></span>
-  <button id="refresh">Refresh</button><button id="usersBtn" hidden>Users</button><button id="wipeBtn" class="danger" hidden>Clear all data</button><button id="myPw">My password</button><button id="logout">Log out</button>
+  <button id="refresh">Refresh</button>
+  <span class="menuwrap"><button id="menuBtn" aria-haspopup="true" aria-expanded="false">⚙ Menu ▾</button>
+   <div id="menu" class="menu" role="menu" hidden>
+    <button id="myPw" role="menuitem">My password</button>
+    <button id="themeBtn" role="menuitem">Theme: Auto</button>
+    <button id="usersBtn" role="menuitem" hidden>Users</button>
+    <button id="bakBtn" role="menuitem" hidden>Download backup</button>
+    <button id="wipeBtn" class="danger" role="menuitem" hidden>Clear all data</button>
+   </div></span>
+  <button id="logout">Log out</button>
  </div>
  <main class="layout"><section class="content">
   <div id="pgOrders">
-   <div class="bar"><input id="q" type="search" placeholder="Search ref, client PO number, code, vessel, client, COG, trailer or remarks" aria-label="Search"><label class="chk"><input type="checkbox" id="hideO"> Hide cancelled</label></div>
+   <div class="cbar" id="ochips"></div>
+   <div class="bar"><input id="q" type="search" placeholder="Search ref, client PO number, code, vessel, client, COG, trailer or remarks" aria-label="Search"><select id="oVes" class="vsel" aria-label="Filter by vessel"></select><label class="chk"><input type="checkbox" id="hideO"> Hide cancelled</label></div>
    <div class="list"><table><thead id="oHead"></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden></div></div>
   </div>
   <div id="pgTrk" hidden>
@@ -276,11 +351,12 @@ th.mid,td.mid{text-align:center}
    <div class="list"><table><thead id="cHead"></thead><tbody id="cogRows"></tbody></table><div class="empty" id="cogEmpty" hidden></div></div>
   </div>
   <div id="pgCont" hidden>
+   <div class="cbar" id="kchips"></div>
    <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label></div>
    <div class="list"><table><thead id="kHead"></thead><tbody id="kRows"></tbody></table><div class="empty" id="kEmpty" hidden></div></div>
   </div>
   <div id="pgHist" hidden>
-   <div class="bar"><input id="hq" type="search" placeholder="Search user or activity" aria-label="Search history"></div>
+   <div class="bar"><input id="hq" type="search" placeholder="Search user or activity" aria-label="Search history"><select id="hUser" class="vsel" aria-label="Filter by user"></select><select id="hWhen" class="vsel" aria-label="Filter by period"><option value="">All time</option><option value="today">Today</option><option value="7">Last 7 days</option></select></div>
    <p class="note" style="margin:0 0 10px">The latest 200 activities are kept. The oldest is deleted automatically when a new one is added.</p>
    <div class="list"><table><thead id="hHead"></thead><tbody id="hRows"></tbody></table><div class="empty" id="hEmpty" hidden></div></div>
   </div>
@@ -302,6 +378,14 @@ th.mid,td.mid{text-align:center}
   <p id="mMsg" style="margin:0 0 6px;font-size:16px"></p>
   <div class="foot"><button type="button" id="mNo">Back</button><button type="button" class="primary" id="mOk">OK</button></div>
  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo"></button></div>
+
+<dialog id="ddlg" class="drawer">
+ <div class="dhead"><div><h2 id="dTtl"></h2><div class="tags" id="dTags"></div></div><button type="button" id="dClose" aria-label="Close">✕</button></div>
+ <div id="dBody"></div>
+ <div class="foot" style="padding:12px 24px 20px;margin:0"><button type="button" id="dEdit" class="primary">Edit order</button><button type="button" id="dClose2">Close</button></div>
 </dialog>
 
 <dialog id="dlg">
@@ -389,7 +473,7 @@ th.mid,td.mid{text-align:center}
 <dialog id="wdlg">
  <form id="wf" method="dialog">
   <h2>Clear all data</h2>
-  <p style="margin:0 0 14px">This removes <b>all orders, COGs, containers, team messages and history</b> for every user. User accounts are kept. It cannot be undone in this app.</p>
+  <p style="margin:0 0 14px">This removes <b>all orders, COGs, containers, team messages and history</b> for every user. User accounts are kept. It cannot be undone in this app. Use <b>Menu → Download backup</b> first if you may need the data again.</p>
   <label>Your admin password<input id="wPw" type="password" autocomplete="current-password" required></label>
   <p id="wMsg" role="alert" style="color:var(--bad);margin:10px 0 0;font-weight:600"></p>
   <div class="foot"><button type="button" id="wCancel">Back</button><button class="danger solid" id="wGo">Clear all data</button></div>
@@ -614,9 +698,9 @@ $('setup').onsubmit=async function(e){
   base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();mutate(function(){},'Created the database');
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
-function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
+function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('bakBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
-function logout(){clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
+function logout(){clearInterval(timer);$('toast').hidden=true;menuShow(false);if($('ddlg').open)$('ddlg').close();clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
  Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
 
@@ -646,18 +730,30 @@ function fixState(x){
 }
 function rank(t){t=UC(t);return t.indexOf('DRY')>-1?0:t.indexOf('CHILLER')>-1?1:t.indexOf('FREEZER')>-1?2:3}
 function sortItems(items){return items.map(function(it,i){return{it:it,i:i}}).sort(function(a,b){return rank(a.it.desc)-rank(b.it.desc)||a.i-b.i}).map(function(x){return x.it})}
+var ordF=null,kF=null;
+function ovd(o){return !o.cancelled&&!!o.estDate&&!o.delDate&&o.estDate<today}   /* estimate date passed, not delivered */
+function dleft(d){return Math.floor((new Date(d)-new Date(today))/864e5)}
 var F={nodo:['📄 DO not returned',function(o){return !o.cancelled&&o.doStatus!=='yes'}],pend:['🧾 Yet to invoice',function(o){return !o.cancelled&&o.invStatus!=='done'}],done:['✅ Invoiced',function(o){return !o.cancelled&&o.invStatus==='done'}]};
 
 /* cancel / restore (records are never deleted) */
+var OF={ovd:['⏰ Delivery overdue',ovd],nodo:['📄 No DO yet',function(o){return !o.cancelled&&o.doStatus!=='yes'}],pend:['🧾 Not invoiced',function(o){return !o.cancelled&&o.invStatus!=='done'}],
+ rd:['☑ Reservation / declaration missing',function(o){return !o.cancelled&&(!o.reservation||!o.declaration)}],nocog:['🔗 No COG',function(o){return !o.cancelled&&!o.cog}]};
+var KF={exp:['⛔ Expired',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)<0}],soon:['⏳ Expiring within 30 days',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)>=0&&dleft(k.expiry)<=30}],
+ hire:['📦 Rental still on hire',function(k){return !k.cancelled&&k.own==='RENTAL'&&!!k.onHire&&!k.offHire}]};
+var KC={exp:'ovd',soon:'nodo',hire:'pend'};
 var KIND={o:['orders','order'],c:['cogs','COG'],k:['containers','container']};
 function cancelRec(kind,id,flag){
  var K=KIND[kind],check=function(list){var r=(list||[]).filter(function(x){return x.id===id})[0];return kind==='k'&&!flag&&r?hireProblem(list,Object.assign({},r,{cancelled:false})):''};
  var go=function(){var bad=check(S[K[0]]);if(bad)return note(bad);var t='';mutate(function(s){t='';var p=check(s[K[0]]);if(p)throw new Error(p);
   var r=(s[K[0]]||[]).filter(function(x){return x.id===id})[0];
-  if(r){r.cancelled=flag;t=(flag?'Cancelled ':'Restored ')+K[1]+' '+(kind==='o'?oName(r):kind==='k'?kName(r):r.no)}},function(){return t})};
+  if(r){r.cancelled=flag;t=(flag?'Cancelled ':'Restored ')+K[1]+' '+(kind==='o'?oName(r):kind==='k'?kName(r):r.no)}},function(){return t});
+  if(flag&&t)toast(t,'Undo',function(){cancelRec(kind,id,false)})};
  if(!flag)return go();
  ask('Cancel this '+K[1]+'? It stays in the list marked CANCELLED and can be restored.','Cancel '+K[1]).then(function(ok){if(ok)go()});
 }
+var toastT=null;
+function toast(msg,label,fn){var el=$('toast'),b=$('toastUndo');$('toastMsg').textContent=msg;b.textContent=label||'';b.hidden=!fn;
+ b.onclick=function(){el.hidden=true;clearTimeout(toastT);if(fn)fn()};el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true},9000)}
 function cxClick(e){
  var t=e.target,v,p;
  if(v=t.getAttribute('data-cx')){p=v.split(':');cancelRec(p[0],p.slice(1).join(':'),true);return true}
@@ -680,7 +776,13 @@ function invBtn(o){if(o.cancelled)return '–';return o.invStatus==='done'?'<but
  :'<button class="st inv" data-inv="'+o.id+'" title="Click to update">Yet to invoice ▾</button>'}
 
 /* column definitions: k = sort key, val = value used for sorting, html = cell content */
-var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return '<span class="ref">'+esc(o.ref)+'</span>'}};
+var cRef={k:'ref',t:'Ref',val:function(o){return o.ref},html:function(o){return '<button class="lnk ref" data-det="'+o.id+'" title="Open details">'+esc(o.ref)+'</button>'}};
+function ordTags(o){
+ if(o.cancelled)return [['bad','Cancelled']];
+ return [o.delDate?['ok','Delivered']:ovd(o)?['bad','Overdue']:o.estDate?['wait','Due '+fmt(o.estDate).slice(0,6)]:['mute','Not scheduled'],
+  o.doStatus==='yes'?['ok','DO ✓']:['wait','DO pending'],o.invStatus==='done'?['ok','Invoiced']:['inv','To invoice']];
+}
+function tagsHtml(o){return ordTags(o).map(function(t){return '<span class="tag '+t[0]+'">'+esc(t[1])+'</span>'}).join('')}
 var cOrd={k:'orderNo',t:'Client PO number',h:'Client<br>PO number',val:function(o){return o.orderNo},html:function(o){return '<span class="ord">'+esc(o.orderNo)+'</span>'+(o.cancelled?' <span class="st bad">CANCELLED</span>':'')}};
 var cVes={k:'vessel',t:'Vessel',val:function(o){return o.vessel},html:function(o){return cut(o.vessel)}};
 var cCli={k:'client',t:'Client',val:function(o){return o.client},html:function(o){return cut(o.client)}};
@@ -698,6 +800,7 @@ var ordCols=[
  {k:'ls',t:'Loading time',h:'Loading<br>time',val:function(o){return o.loadStart},html:function(o){return tmIn(o,'loadStart','Loading time')}},
  {k:'le',t:'End time',h:'End<br>time',val:function(o){return o.loadEnd},html:function(o){return tmIn(o,'loadEnd','End time')}},
  {k:'tp',t:'Trailer number plate',h:'Trailer<br>plate no.',val:function(o){return o.trailer},html:function(o){return '<input class="rm plate" data-rm="'+o.id+'" data-f="trailer" value="'+esc(o.trailer||'')+'" placeholder="Plate no." maxlength="60" aria-label="Trailer number plate">'}},
+ {k:'stat',t:'Status',val:function(o){return o.cancelled?'9':(o.delDate?'3':ovd(o)?'0':'1')},html:function(o){return '<div class="tags">'+tagsHtml(o)+'</div>'}},
  {k:'rm',t:'Remarks',val:function(o){return o.remarks},html:function(o){return rmIn(o.id,'remarks',o.remarks,'data-rm')}},
  {t:'',cls:'acts',html:function(o){return '<button data-e="'+o.id+'">Edit</button> '+cxBtn('o',o)}}];
 var trkCols=[cRef,cOrd,cVes,cCli,
@@ -725,11 +828,23 @@ function has(h,q){return !q||h.toLowerCase().indexOf(q)>-1}
 function hideC(id,list){return $(id).checked?list.filter(function(x){return !x.cancelled}):list}
 function cxl(o){return o.cancelled?'cxl':''}
 
+var OC={ovd:'ovd',nodo:'nodo',pend:'pend',rd:'rd',nocog:'nocog'};
+function fillSel(id,first,vals){var el=$(id),cur=el.value,html='<option value="">'+esc(first)+'</option>'+vals.map(function(v){return '<option>'+esc(v)+'</option>'}).join('');
+ if(el.getAttribute('data-h')!==html){el.innerHTML=html;el.setAttribute('data-h',html);el.value=vals.indexOf(cur)>-1?cur:''}}
+function chipsHtml(defs,cls,on,list){return Object.keys(defs).map(function(k){return '<button class="chip c-'+cls[k]+(k===on?' on':'')+'" data-f="'+k+'">'+defs[k][0]+' <b>'+list.filter(defs[k][1]).length+'</b></button>'}).join('')}
+function setBadge(pg,n,cls){var el=$('tb_'+pg);if(!el)return;el.textContent=n;el.hidden=!n;el.className='tb'+(cls?' '+cls:'')}
+function renderBadges(){setBadge('orders',data.filter(ovd).length);setBadge('trk',data.filter(function(o){return late(o)}).length);
+ setBadge('cont',conts().filter(KF.exp[1]).length+conts().filter(KF.soon[1]).length,'amber')}
+function oCls(o){return o.cancelled?'cxl':(ovd(o)?'late':'')}
 function render(){
  var q=$('q').value.trim().toLowerCase();
- var ol=hideC('hideO',data).filter(function(o){return has([o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.trailer,o.remarks].join(' '),q)});
- drawTable($('oHead'),$('rows'),ordCols,sorts.orders,sortRows(ol,ordCols,sorts.orders),cxl);
- $('empty').hidden=ol.length>0;$('empty').textContent=data.length?'No orders match your search.':'Nothing here yet. Click “New order” to add your first one.';
+ fillSel('oVes','All vessels',uniq(data.map(function(o){return o.vessel})));var vs=$('oVes').value;
+ $('ochips').innerHTML=chipsHtml(OF,OC,ordF,data);
+ var ol=hideC('hideO',data).filter(ordF?OF[ordF][1]:function(){return true}).filter(function(o){return !vs||ncmp(o.vessel)===ncmp(vs)})
+  .filter(function(o){return has([o.ref,o.orderNo,o.code,o.vessel,o.client,o.endUser,o.place,o.cog,o.trailer,o.remarks].join(' '),q)});
+ drawTable($('oHead'),$('rows'),ordCols,sorts.orders,sortRows(ol,ordCols,sorts.orders),oCls);
+ $('empty').hidden=ol.length>0;$('empty').textContent=data.length?'No orders match your search or filter.':'Nothing here yet. Click “New order” to add your first one.';
+ renderBadges();
 
  $('chips').innerHTML=Object.keys(F).map(function(k){return '<button class="chip c-'+k+(k===trkF?' on':'')+'" data-f="'+k+'">'+F[k][0]+' <b>'+data.filter(F[k][1]).length+'</b></button>'}).join('');
  var tq=$('tq').value.trim().toLowerCase();
@@ -814,7 +929,13 @@ var hCols=[
  {k:'by',t:'User',val:function(h){return h.by},html:function(h){return '<b>'+esc(h.by)+'</b>'}},
  {k:'text',t:'Activity',cls:'wrapcell',val:function(h){return h.text},html:function(h){return esc(h.text)}}];
 function renderHist(){
- var q=$('hq').value.trim().toLowerCase(),list=logs().filter(function(h){return has(h.by+' '+h.text,q)});
+ fillSel('hUser','All users',uniq(logs().map(function(h){return h.by})));
+ var q=$('hq').value.trim().toLowerCase(),u=$('hUser').value,w=$('hWhen').value;
+ var list=logs().filter(function(h){
+  if(u&&h.by!==u)return false;
+  if(w==='7'&&new Date(h.at).getTime()<Date.now()-7*864e5)return false;
+  if(w==='today'){var d=new Date(h.at);if(d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())!==today)return false}
+  return has(h.by+' '+h.text,q)});
  drawTable($('hHead'),$('hRows'),hCols,sorts.hist,sortRows(list,hCols,sorts.hist));
  $('hEmpty').hidden=list.length>0;$('hEmpty').textContent=logs().length?'No activity matches your search.':'No activity recorded yet.';
 }
@@ -827,9 +948,56 @@ function showPage(p){
  $('add').hidden=p==='trk'||p==='hist';$('add').textContent=p==='cog'?'+ Register COG':(p==='cont'?'+ Register container':'+ New order');render();
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){showPage(b.getAttribute('data-pg'))}});
+$('ochips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){var k=b.getAttribute('data-f');ordF=ordF===k?null:k;render()}};
+$('kchips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){var k=b.getAttribute('data-f');kF=kF===k?null:k;render()}};
+['oVes','hUser','hWhen'].forEach(function(id){$(id).onchange=render});
 $('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(b){var k=b.getAttribute('data-f');trkF=trkF===k?null:k;render()}};
 ['q','tq','cq','kq','hq'].forEach(function(id){$(id).oninput=render});
 ['hideO','hideT','hideC','hideK'].forEach(function(id){$(id).onchange=render});
+
+/* ---------- order detail panel ---------- */
+var dId=null;
+function openDetail(id){
+ var o=find(id);if(!o)return;dId=id;
+ $('dTtl').textContent=o.ref;$('dTags').innerHTML=tagsHtml(o);$('dEdit').hidden=!!o.cancelled;
+ var yn=function(b){return b?'Yes':'No'},rows=[['Client PO number',o.orderNo],['Code',o.code],['Vessel',o.vessel],['Client',o.client],['End user / Logistics',o.endUser],['Place of delivery',o.place],
+  ['Order received',fmt(o.recvDate)],['Estimate delivery',fmt(o.estDate)],['Actual delivery',fmt(o.delDate)],['Loading time',o.loadStart],['End time',o.loadEnd],['Trailer plate',o.trailer],
+  ['Reservation',yn(o.reservation)],['Declaration',yn(o.declaration)],['DO returned',o.doStatus==='yes'?fmt(o.doDate):'No'],['Invoice',o.invStatus==='done'?(o.invNo?o.invNo+' · ':'')+fmt(o.invDate):'Not yet'],['Remarks',o.remarks]];
+ var h='<dl class="dl">'+rows.map(function(r){return '<dt>'+esc(r[0])+'</dt><dd>'+(r[1]&&r[1]!=='–'?esc(r[1]):'–')+'</dd>'}).join('')+'</dl><h3 class="dh2">COG and containers</h3>';
+ var cg=o.cog&&cogs().filter(function(c){return c.no===o.cog})[0];
+ if(!cg)h+='<p class="note" style="margin:0">No COG linked yet.</p>';
+ else{var sn=cogSerials(cg);h+='<p style="margin:0 0 8px"><button class="mini" data-dgo="cog">'+esc(cg.no)+' ↗</button></p>'+
+  (sn.length?'<div class="kchips">'+sn.map(function(x){return '<button class="mini" data-dgo="k:'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>':'<p class="note" style="margin:0">This COG has no containers listed.</p>')}
+ var hl=logs().filter(function(x){return x.text.indexOf(o.ref+' ')>-1||x.text.slice(-o.ref.length)===o.ref}).slice(-8).reverse();
+ h+='<h3 class="dh2">Recent activity</h3>'+(hl.length?hl.map(function(x){return '<p class="hl"><span>'+esc(when(x.at))+' · '+esc(x.by)+'</span>'+esc(x.text)+'</p>'}).join(''):'<p class="note" style="margin:0">No activity recorded for this order.</p>');
+ $('dBody').innerHTML=h;$('dBody').scrollTop=0;$('ddlg').showModal();
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-det]');if(b)openDetail(b.getAttribute('data-det'))});
+$('dClose').onclick=$('dClose2').onclick=function(){$('ddlg').close()};
+$('ddlg').addEventListener('click',function(e){if(e.target===this)this.close()});
+$('dEdit').onclick=function(){var o=find(dId);$('ddlg').close();if(o)openForm(o)};
+$('dBody').onclick=function(e){var t=e.target.closest('[data-dgo]');if(!t)return;var g=t.getAttribute('data-dgo'),o=find(dId);$('ddlg').close();
+ if(g==='cog'&&o){$('cq').value=o.cog;showPage('cog')}else if(g.indexOf('k:')===0){$('kq').value=g.slice(2);showPage('cont')}};
+
+/* ---------- menu, theme, backup ---------- */
+function menuShow(v){$('menu').hidden=!v;$('menuBtn').setAttribute('aria-expanded',v?'true':'false')}
+$('menuBtn').onclick=function(e){e.stopPropagation();menuShow($('menu').hidden)};
+$('menu').onclick=function(){menuShow(false)};
+document.addEventListener('click',function(e){if(!$('menu').hidden&&!e.target.closest('.menuwrap'))menuShow(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')menuShow(false)});
+var THEMES=['auto','light','dark'];
+function theme(){try{return localStorage.getItem('tracker-theme')||'auto'}catch(e){return 'auto'}}
+function applyTheme(t){var r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);$('themeBtn').textContent='Theme: '+t.charAt(0).toUpperCase()+t.slice(1)}
+$('themeBtn').onclick=function(){var t=THEMES[(THEMES.indexOf(theme())+1)%3];try{localStorage.setItem('tracker-theme',t)}catch(e){}applyTheme(t)};
+applyTheme(theme());
+/* the backup is the same encrypted file that is stored as data.json, so it is safe to keep */
+$('bakBtn').onclick=function(){
+ if(me.role!=='admin'||!base)return;
+ if(busy||pend.length)return note('Please wait until saving has finished, then try again.');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(base.file)],{type:'application/json'}));
+ a.download='data-backup-'+today+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+ mutate(function(){},'Downloaded a backup');
+};
 
 /* ---------- orders ---------- */
 function fillOcog(sel){
@@ -854,12 +1022,18 @@ $('f').onsubmit=function(e){
  if(isNew&&!code)return note('Please enter the code first. It is needed for the COG number.');
  var v={orderNo:UC($('orderNo').value.trim()),code:code,vessel:UC($('vessel').value.trim()),client:UC($('client').value.trim()),endUser:UC($('endUser').value.trim()),place:UC($('place').value.trim()),recvDate:dget('recvDate'),
   loadStart:tget('oStart'),loadEnd:tget('oEnd'),trailer:UC($('oPlate').value.trim()),reservation:$('oRes').checked,declaration:$('oDec').checked,cog:isNew?'':cg};
- var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),t='';$('dlg').close();
+ var id=editId,nid=id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),t='';
+ var go=function(){$('dlg').close();
  mutate(function(s){var o=id&&s.orders.filter(function(x){return x.id===id})[0],added=!o;
   if(!o){o={id:nid,estDate:'',delDate:'',remarks:'',trkRemarks:'',cancelled:false,doStatus:'no',doDate:'',invStatus:'pending',invNo:'',invDate:''};o.ref=nextRef(s,v.recvDate);s.orders.push(o)}
   var ch=changes(o,v,OLBL);Object.assign(o,v);
   t=added?'Added order '+oName(o)+', vessel '+o.vessel:(ch?'Edited order '+oName(o)+': '+ch:'')},function(){return t});
  if(isNew)openCog(null,{vessel:v.vessel,orderId:nid,attn:v.endUser,port:v.place,code:code});
+ };
+ var old=id&&find(id),keyChanged=!old||ncmp(old.orderNo)!==ncmp(v.orderNo)||ncmp(old.client)!==ncmp(v.client);
+ var dup=keyChanged&&data.filter(function(x){return !x.cancelled&&x.id!==id&&ncmp(x.orderNo)===ncmp(v.orderNo)&&ncmp(x.client)===ncmp(v.client)})[0];
+ if(dup)ask('Client PO number '+v.orderNo+' is already used for '+(v.client||'this client')+' in order '+dup.ref+'. Save anyway?','Save anyway').then(function(ok){if(ok)go()});
+ else go();
 };
 function openStatus(id,kind){
  var o=find(id),done=kind==='do'?o.doStatus==='yes':o.invStatus==='done';sId=id;sKind=kind;
@@ -907,18 +1081,20 @@ $('trkRows').onclick=function(e){
 };
 
 /* ---------- COG register ---------- */
+function cogSerials(c){return uniq((c.items||[]).map(function(it){return it.sno}).filter(Boolean))}
 var cogCols=[
  {k:'no',t:'COG number',val:function(c){return c.no},html:function(c){return '<span class="ord">'+esc(c.no)+'</span>'+(c.cancelled?' <span class="st bad">CANCELLED</span>':'')}},
  {k:'vessel',t:'Vessel',val:function(c){return c.vessel},html:function(c){return cut(c.vessel)}},
  {k:'date',t:'Date',val:function(c){return c.date},html:function(c){return fmt(c.date)}},
  {k:'items',t:'Items',val:function(c){return String((c.items||[]).length).padStart(4,'0')},html:function(c){return (c.items||[]).length||'–'}},
+{k:'ctn',t:'Containers',val:function(c){return cogSerials(c).join(' ')},html:function(c){var l=cogSerials(c);return l.length?l.slice(0,3).map(function(x){return '<button class="mini" data-gok="'+esc(x)+'" title="Show in Containers">'+esc(x)+'</button>'}).join(' ')+(l.length>3?' +'+(l.length-3):''):'–'}},
  {k:'orders',t:'Linked orders',val:function(c){return String(c._n).padStart(4,'0')},html:function(c){return c._n?'<button class="st inv" data-orders="'+esc(c.no)+'" title="Show these orders">'+c._n+' order'+(c._n>1?'s':'')+' ↗</button>':'–'}},
  {k:'rm',t:'Remarks',val:function(c){return c.remarks},html:function(c){return '<input class="rm" data-crm="'+c.id+'" value="'+esc(c.remarks||'')+'" placeholder="Remarks" aria-label="Remarks">'}},
  {t:'',cls:'acts',html:function(c){return '<button data-ce="'+c.id+'">Edit</button> <button data-pdf="'+c.id+'">PDF</button> '+cxBtn('c',c)}}];
 function renderCog(){
  var q=$('cq').value.trim().toLowerCase(),used={};
  data.forEach(function(o){if(o.cog&&!o.cancelled)used[o.cog]=(used[o.cog]||0)+1});
- var list=hideC('hideC',cogs()).map(function(c){return Object.assign({},c,{_n:used[c.no]||0})}).filter(function(c){return has([c.no,c.vessel,c.remarks].join(' '),q)});
+ var list=hideC('hideC',cogs()).map(function(c){return Object.assign({},c,{_n:used[c.no]||0})}).filter(function(c){return has([c.no,c.vessel,c.remarks].concat(cogSerials(c)).join(' '),q)});
  drawTable($('cHead'),$('cogRows'),cogCols,sorts.cog,sortRows(list,cogCols,sorts.cog),cxl);
  $('cogEmpty').hidden=list.length>0;
  $('cogEmpty').textContent=cogs().length?'No COG matches your search.':'No COG registered yet. Click “Register COG” to add one.';
@@ -1015,6 +1191,7 @@ $('cogRows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
  if(id=t.getAttribute('data-orders')){$('q').value=id;showPage('orders')}
+ else if(id=t.getAttribute('data-gok')){$('kq').value=id;showPage('cont')}
  else if(id=t.getAttribute('data-ce')){openCog(cogs().filter(function(c){return c.id===id})[0])}
  else if(id=t.getAttribute('data-pdf')){cogPdf(cogs().filter(function(c){return c.id===id})[0])}
 };
@@ -1069,7 +1246,8 @@ var kCols=[
  {t:'',cls:'acts',html:function(k){return '<button data-ke="'+k.id+'">Edit</button> '+cxBtn('k',k)}}];
 function renderCont(){
  var q=$('kq').value.trim().toLowerCase();
- var list=hideC('hideK',conts()).filter(function(k){return has([k.serial,k.type,k.remarks,k.own].join(' '),q)});
+ $('kchips').innerHTML=chipsHtml(KF,KC,kF,conts());
+ var list=hideC('hideK',conts()).filter(kF?KF[kF][1]:function(){return true}).filter(function(k){return has([k.serial,k.type,k.remarks,k.own].join(' '),q)});
  drawTable($('kHead'),$('kRows'),kCols,sorts.cont,sortRows(list,kCols,sorts.cont),cxl);
  $('kEmpty').hidden=list.length>0;
  $('kEmpty').textContent=conts().length?'No container matches your search.':'No container registered yet. Click “Register container” to add one.';
@@ -1369,7 +1547,7 @@ $('wf').onsubmit=async function(e){
  var ok=await mutate(async function(s,f){await adminCheck(f.users,pw); // checked again against the latest saved accounts
   s.orders=[];s.cogs=[];s.containers=[];s.chat=[];s.log=[]},'Cleared all data');
  $('wGo').disabled=false;
- if(ok){trkF=null;replyTo=null;setReply(null);['q','tq','cq','kq','hq'].forEach(function(i){$(i).value=''});render();note('All data has been cleared.')}
+ if(ok){trkF=ordF=kF=null;replyTo=null;setReply(null);['q','tq','cq','kq','hq'].forEach(function(i){$(i).value=''});render();note('All data has been cleared.')}
 };
 connect();
 })();

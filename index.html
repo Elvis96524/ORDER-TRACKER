@@ -19,6 +19,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0d1020;--card:#171a30;--ink:#eceefb;--mute:#9aa0c0;--line:#2a2e4d;--brand:#9aa1ff;--soft:#222650;--ok:#5be3a8;--ok-bg:#0f3a2b;--wait:#ffc766;--wait-bg:#3d2c0c;--bad:#ff8aa0;--bad-bg:#43182a;--inv:#c4a5ff;--inv-bg:#2f2058;--sh:0 8px 28px rgba(0,0,0,.4)}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
+html{zoom:.8}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .hero{background:linear-gradient(120deg,#3b46d9,#7c3aed 55%,#ec4899);color:#fff;border-radius:0 0 30px 30px;box-shadow:var(--sh);padding-bottom:8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0;padding:14px 24px 4px}
@@ -33,7 +34,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.4px}
 .who button{padding:4px 12px;font-size:13px;border-radius:999px}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;margin:0;padding:12px 0 0;align-items:start}
 .content{padding:0 16px 40px 24px;min-width:0}
-.side{position:sticky;top:0;min-height:calc(100vh - 120px);background:var(--card);border:1px solid var(--line);border-left:0;border-radius:0 var(--r) var(--r) 0;padding:14px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
+.side{position:sticky;top:0;min-height:calc(125vh - 150px);background:var(--card);border:1px solid var(--line);border-left:0;border-radius:0 var(--r) var(--r) 0;padding:14px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:12px;transition:background .15s,transform .1s,filter .15s}
 button:hover{background:var(--soft)}button:active{transform:scale(.97)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a5acff;outline-offset:1px}
@@ -87,7 +88,7 @@ form h2{margin:0 0 16px;font-size:21px;background:linear-gradient(120deg,#4f46e5
 label{font-size:13px;font-weight:600;color:var(--mute);display:block}
 label input,label select{margin-top:5px;font-weight:400}
 .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
-#auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#3b46d9,#7c3aed 55%,#ec4899)}
+#auth{min-height:125vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#3b46d9,#7c3aed 55%,#ec4899)}
 .card{width:min(420px,100%);background:var(--card);border-radius:24px;padding:30px;box-shadow:0 24px 70px rgba(20,20,60,.4)}
 .card h1{font-size:26px}
 .card h1::before{content:"🚢 "}
@@ -147,7 +148,7 @@ details{margin-top:16px;font-size:14px}summary{cursor:pointer;color:var(--brand)
 .cbar .chip.on.c-nodo{background:linear-gradient(135deg,#f59e0b,#ea580c)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--ink)}
 .rm{width:150px;padding:4px 8px;font-size:13px}
-dialog.wide{width:min(1180px,96vw);max-height:92vh;overflow:auto}
+dialog.wide{width:min(1180px,96vw);max-height:115vh;overflow:auto}
 .g3{grid-template-columns:repeat(3,1fr)}
 .itemsWrap{overflow-x:auto}
 .items{min-width:980px}
@@ -158,7 +159,7 @@ dialog.wide{width:min(1180px,96vw);max-height:92vh;overflow:auto}
 .chatbtn{position:fixed;left:16px;bottom:16px;width:54px;height:54px;border-radius:50%;padding:0;font-size:24px;z-index:15;background:linear-gradient(135deg,#4f46e5,#d946ef);border:0;color:#fff;box-shadow:0 6px 20px rgba(79,70,229,.45)}
 .chatbtn:hover{background:linear-gradient(135deg,#4f46e5,#d946ef);filter:brightness(1.1)}
 .chatbtn b{position:absolute;top:-4px;right:-4px;background:#e11d48;color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
-.chatbox{position:fixed;left:16px;bottom:80px;width:min(350px,calc(100vw - 32px));height:min(460px,66vh);z-index:16;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(20,20,60,.35);overflow:hidden}
+.chatbox{position:fixed;left:16px;bottom:80px;width:min(350px,calc(100vw - 32px));height:min(460px,82vh);z-index:16;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(20,20,60,.35);overflow:hidden}
 .chead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(120deg,#3b46d9,#7c3aed 60%,#ec4899);color:#fff}
 .chead button{background:transparent;border:0;color:#fff;padding:2px 8px;font-size:16px}
 .clist{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
@@ -243,7 +244,7 @@ th.mid,td.mid{text-align:center}
 .tag.mute{background:var(--soft);color:var(--mute)}
 .lnk{border:0;background:none;padding:0;color:var(--brand);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .lnk:hover{background:none;text-decoration:underline}
-dialog.drawer{margin:0 0 0 auto;width:min(470px,100vw);height:100vh;max-height:100vh;border-radius:22px 0 0 22px;flex-direction:column}
+dialog.drawer{margin:0 0 0 auto;width:min(470px,100vw);height:125vh;max-height:125vh;border-radius:22px 0 0 22px;flex-direction:column}
 dialog.drawer[open]{display:flex}
 .dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:22px 24px 8px}
 .dhead h2{margin:0 0 6px;font-size:21px;color:var(--brand)}

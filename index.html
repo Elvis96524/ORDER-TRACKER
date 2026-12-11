@@ -727,7 +727,7 @@ $('setup').onsubmit=async function(e){
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
 function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('bakBtn').hidden=$('wipeBtn').hidden=$('feedBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
-function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000);syncContainers(false);clearInterval(syncTimer);syncTimer=setInterval(function(){syncContainers(false)},300000)}
+function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000);syncContainers(false);clearInterval(syncTimer);syncTimer=setInterval(function(){if(!document.hidden)syncContainers(false)},60000)}
 function logout(){clearInterval(timer);clearInterval(syncTimer);$('toast').hidden=true;menuShow(false);if($('ddlg').open)$('ddlg').close();clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
  Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
@@ -1336,6 +1336,7 @@ $('kRows').onclick=function(e){
    Serial, type, size, weights, expiry, rental/purchase and hire dates are controlled in Container Records.
    They are read from its published containers.json and copied here. COC / MPI checks, remarks and cancelling stay in this app. */
 var FEED_DEFAULT=/\.github\.io$/.test(location.hostname)?location.origin+'/BINTULU_CONTAINER/containers.json':'';
+var lastSync=0;
 var MF=['type','unit','l','w','h','tare','gross','expiry','own','onHire','offHire'],MF_KEEP=['type','unit','l','w','h','tare','gross','expiry'],syncBusy=false,syncTimer=null;
 function feedUrl(){return S.feedUrl||FEED_DEFAULT}
 function applyFeed(s,list){
@@ -1386,13 +1387,25 @@ async function feedOpen(j){
   var a=await askFeed(msg,true);if(!a)throw new Error('password not entered');pw=a.pw;
  }
 }
+/* reads the file through the GitHub API first (updates are visible at once), then from the web address (GitHub Pages can lag by about a minute) */
+async function feedFetch(url){
+ var m=/^https:\/\/([^.\/]+)\.github\.io\/([^\/]+)\/([^?#]+)/.exec(url);
+ if(m){
+  try{
+   var h={Accept:'application/vnd.github.raw+json'},t=tok||cfg.token;if(t)h.Authorization='Bearer '+t;
+   var r=await fetch('https://api.github.com/repos/'+m[1]+'/'+m[2]+'/contents/'+m[3]+'?_='+Date.now(),{headers:h,cache:'no-store'});
+   if(r.ok)return await r.json();
+  }catch(e){}
+ }
+ var r2=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error('HTTP '+r2.status);
+ return await r2.json();
+}
 async function syncContainers(manual){
- if(syncBusy||!me)return;var url=feedUrl();
+ if(syncBusy||!me)return;if(!manual&&Date.now()-lastSync<15000)return;var url=feedUrl();
  if(!url){if(manual)note('No container list link is set. An admin can set it in Menu → Container list link & password.');return}
- syncBusy=true;setK('Syncing…');
+ syncBusy=true;lastSync=Date.now();setK('Syncing…');
  try{
-  var r=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
-  var j=await r.json(),list;
+  var j=await feedFetch(url),list;
   if(j&&j.format==='encrypted-container-list')list=await feedOpen(j);
   else if(j&&j.format==='container-list'&&Array.isArray(j.containers))list=j.containers;
   else throw new Error('this is not a container list');
@@ -1403,6 +1416,10 @@ async function syncContainers(manual){
  syncBusy=false;
 }
 $('kSync').onclick=function(){syncContainers(true)};
+/* check again when the page is shown, when Containers is opened, and every minute while the page is visible */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&me)syncContainers(false)});
+window.addEventListener('focus',function(){if(me)syncContainers(false)});
+document.querySelector('.tab[data-pg="cont"]').addEventListener('click',function(){if(me)syncContainers(false)});
 $('feedBtn').onclick=async function(){
  if(me.role!=='admin')return;
  var a=await askFeed('Link and password of the container list from Container Records. Leave the password blank to keep the saved one.',false);if(!a)return;
@@ -1595,7 +1612,7 @@ $('chatForm').onsubmit=function(e){
 
 /* ---------- everything typed into a record is turned into capital letters ---------- */
 document.addEventListener('input',function(e){
- var t=e.target;if(!t||t.tagName!=='INPUT'||(t.closest&&t.closest('#auth,#udlg,#chatBox,#pdlg')))return;
+ var t=e.target;if(!t||t.tagName!=='INPUT'||(t.closest&&t.closest('#auth,#udlg,#chatBox,#pdlg,#fdlg')))return;
  if((t.getAttribute('type')||'text').toLowerCase()!=='text')return;
  var u=t.value.toUpperCase();if(u===t.value)return;
  var a=t.selectionStart,z=t.selectionEnd;t.value=u;try{t.setSelectionRange(a,z)}catch(x){}

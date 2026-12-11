@@ -338,6 +338,7 @@ dialog.drawer[open]{display:flex}
     <button id="themeBtn" role="menuitem">Theme: Auto</button>
     <button id="usersBtn" role="menuitem" hidden>Users</button>
     <button id="bakBtn" role="menuitem" hidden>Download backup</button>
+    <button id="feedBtn" role="menuitem" hidden>Container list link &amp; password…</button>
     <button id="wipeBtn" class="danger" role="menuitem" hidden>Clear all data</button>
    </div></span>
   <button id="logout">Log out</button>
@@ -358,8 +359,9 @@ dialog.drawer[open]{display:flex}
    <div class="list"><table><thead id="cHead"></thead><tbody id="cogRows"></tbody></table><div class="empty" id="cogEmpty" hidden></div></div>
   </div>
   <div id="pgCont" hidden>
+   <p class="note" style="margin:0 0 8px">Serial, type, size, weights, expiry and hire dates are controlled in Container Records and update here automatically. COC / MPI checks and remarks are kept here.</p>
    <div class="cbar" id="kchips"></div>
-   <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label></div>
+   <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label><button type="button" id="kSync">Sync from Container Records</button><span class="note" id="kSyncMsg" style="margin:0"></span></div>
    <div class="list"><table><thead id="kHead"></thead><tbody id="kRows"></tbody></table><div class="empty" id="kEmpty" hidden></div></div>
   </div>
   <div id="pgHist" hidden>
@@ -448,6 +450,17 @@ dialog.drawer[open]{display:flex}
  </form>
 </dialog>
 
+<dialog id="fdlg" style="width:min(520px,96vw)">
+ <form id="ff" method="dialog">
+  <h2>Container list</h2>
+  <div class="g">
+   <label>Link to containers.json<input id="fUrl" autocomplete="off"></label>
+   <label>Password<input id="fPw" type="password" autocomplete="new-password"></label>
+  </div>
+  <p class="note" id="fMsg"></p>
+  <div class="foot"><button type="button" id="fCancel">Cancel</button><button class="primary">Save</button></div>
+ </form>
+</dialog>
 <dialog id="kdlg" style="width:min(720px,96vw)">
  <form id="kf" method="dialog">
   <h2 id="kTtl">Register container</h2>
@@ -713,9 +726,9 @@ $('setup').onsubmit=async function(e){
   base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();mutate(function(){},'Created the database');
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
 };
-function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('bakBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
-function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}
-function logout(){clearInterval(timer);$('toast').hidden=true;menuShow(false);if($('ddlg').open)$('ddlg').close();clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
+function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('bakBtn').hidden=$('wipeBtn').hidden=$('feedBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
+function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000);syncContainers(false);clearInterval(syncTimer);syncTimer=setInterval(function(){syncContainers(false)},300000)}
+function logout(){clearInterval(timer);clearInterval(syncTimer);$('toast').hidden=true;menuShow(false);if($('ddlg').open)$('ddlg').close();clearInterval(timer);base=null;pend=[];dekRaw=dekKey=null;tok='';S={orders:[],token:''};data=[];me=null;$('app').hidden=true;$('auth').hidden=false;$('lkeep').checked=false;$('chatIn').value='';atHide();$('lf').hidden=true;$('aMsg').textContent='Logging out…';
  Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});remDel().then(connect)}
 $('logout').onclick=async function(){$('logout').disabled=true;await mutate(function(){},'Logged out');$('logout').disabled=false;logout()};$('refresh').onclick=function(){refresh(false)};
 
@@ -1317,6 +1330,83 @@ $('kRows').onclick=function(e){
  if(cxClick(e))return;
  var t=e.target,id;
  if(id=t.getAttribute('data-ke'))openCont(conts().filter(function(k){return k.id===id})[0]);
+};
+
+/* ---------- container list from Container Records (master) ----------
+   Serial, type, size, weights, expiry, rental/purchase and hire dates are controlled in Container Records.
+   They are read from its published containers.json and copied here. COC / MPI checks, remarks and cancelling stay in this app. */
+var FEED_DEFAULT=/\.github\.io$/.test(location.hostname)?location.origin+'/BINTULU_CONTAINER/containers.json':'';
+var MF=['type','unit','l','w','h','tare','gross','expiry','own','onHire','offHire'],MF_KEEP=['type','unit','l','w','h','tare','gross','expiry'],syncBusy=false,syncTimer=null;
+function feedUrl(){return S.feedUrl||FEED_DEFAULT}
+function applyFeed(s,list){
+ var r={add:0,upd:0,skip:0};s.containers=s.containers||[];
+ list.forEach(function(f){
+  var serial=UC(String(f.serial||'').trim());if(!serial)return;
+  var rent=f.own==='RENTAL',v={type:UC(f.type||''),unit:f.unit==='ft'?'ft':'m',l:String(f.l||''),w:String(f.w||''),h:String(f.h||''),tare:String(f.tare||''),gross:String(f.gross||''),
+   expiry:f.expiry||'',own:rent?'RENTAL':'PURCHASE',onHire:rent?(f.onHire||''):'',offHire:rent?(f.offHire||''):''};
+  var act=s.containers.filter(function(x){return !x.cancelled&&ncmp(x.serial)===ncmp(serial)}).sort(function(a,b){return (b.onHire||'').localeCompare(a.onHire||'')});
+  var t=rent?act.filter(function(x){return x.own==='RENTAL'&&(x.onHire||'')===v.onHire})[0]:act[0];
+  if(!t&&act.length&&!(rent&&v.onHire))t=act[0];          // purchased, or no hire date given: update the latest record
+  if(!t){                                               // new container, or a new hire period of a rental container
+   var cand=Object.assign({id:'new',serial:serial,cancelled:false},v);
+   if(hireProblem(s.containers,cand)){r.skip++;return}
+   s.containers.push(Object.assign({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),serial:serial,remarks:'',coc:false,mpi:false,cancelled:false},v));r.add++;return;
+  }
+  var nv={};MF.forEach(function(k){if(MF_KEEP.indexOf(k)>-1&&!v[k]&&k!=='unit')return;if(k==='unit'&&!(v.l||v.w||v.h))return;nv[k]=v[k]});
+  var ch=MF.filter(function(k){return k in nv&&(t[k]||'')!==(nv[k]||'')});if(!ch.length)return;
+  if(hireProblem(s.containers,Object.assign({},t,nv))){r.skip++;return}
+  Object.assign(t,nv);r.upd++;
+ });
+ return r;
+}
+function setK(t){var e=$('kSyncMsg');if(e)e.textContent=t}
+/* the list is encrypted with the password set in Container Records; the admin enters it once and the app remembers it (kept inside this app's encrypted data) */
+async function feedDecrypt(f,pw){
+ if(!f.salt||!f.iv||!f.data||!(f.iterations>=100000&&f.iterations<=5000000))throw new Error('damaged');
+ var km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(f.salt),iterations:f.iterations,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ var u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(f.iv)},key,b64d(f.data)));
+ if(f.gzip)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ return JSON.parse(td.decode(u));
+}
+var fRes=null;
+function askFeed(msg,needPw){return new Promise(function(res){fRes=res;$('fUrl').value=feedUrl();$('fUrl').readOnly=!!needPw;$('fPw').value='';$('fPw').required=!!needPw;$('fMsg').textContent=msg||'';$('fdlg').showModal();$('fPw').focus()})}
+$('ff').onsubmit=function(e){e.preventDefault();var r={url:$('fUrl').value.trim(),pw:$('fPw').value},f=fRes;fRes=null;$('fdlg').close();if(f)f(r)};
+$('fCancel').onclick=function(){$('fdlg').close()};
+$('fdlg').addEventListener('close',function(){if(fRes){var f=fRes;fRes=null;f(null)}});
+async function feedOpen(j){
+ var pw=S.feedPw||'',msg='The container list is locked. Enter the password set in Container Records.';
+ for(;;){
+  if(pw){
+   try{var pl=await feedDecrypt(j,pw);if(!Array.isArray(pl.containers))throw 0;
+    if(pw!==S.feedPw)await mutate(function(s){s.feedPw=pw},'Container list password saved');return pl.containers}
+   catch(e){msg=S.feedPw===pw?'The saved password no longer works. Enter the new password from Container Records.':'Wrong password. Please try again.';pw=''}
+  }
+  if(me.role!=='admin')throw new Error('the container list is locked. An admin must enter its password (Menu → Container list link & password)');
+  var a=await askFeed(msg,true);if(!a)throw new Error('password not entered');pw=a.pw;
+ }
+}
+async function syncContainers(manual){
+ if(syncBusy||!me)return;var url=feedUrl();
+ if(!url){if(manual)note('No container list link is set. An admin can set it in Menu → Container list link & password.');return}
+ syncBusy=true;setK('Syncing…');
+ try{
+  var r=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+  var j=await r.json(),list;
+  if(j&&j.format==='encrypted-container-list')list=await feedOpen(j);
+  else if(j&&j.format==='container-list'&&Array.isArray(j.containers))list=j.containers;
+  else throw new Error('this is not a container list');
+  var res=applyFeed(clone(S),list);
+  if(res.add||res.upd){var t='';await mutate(function(s){var q=applyFeed(s,list);t=(q.add||q.upd)?'Container list synced from Container Records: '+q.add+' added, '+q.upd+' updated':''},function(){return t})}
+  setK('Synced '+stamp()+' · '+list.length+' containers'+(res.add||res.upd?' ('+res.add+' added, '+res.upd+' updated)':'')+(res.skip?' · '+res.skip+' skipped (see hire dates)':''));
+ }catch(e){setK('Container list not reachable: '+e.message);if(manual)note('Could not read the container list: '+e.message)}
+ syncBusy=false;
+}
+$('kSync').onclick=function(){syncContainers(true)};
+$('feedBtn').onclick=async function(){
+ if(me.role!=='admin')return;
+ var a=await askFeed('Link and password of the container list from Container Records. Leave the password blank to keep the saved one.',false);if(!a)return;
+ await mutate(function(s){s.feedUrl=a.url;if(a.pw)s.feedPw=a.pw},'Container list link or password changed');syncContainers(true);
 };
 
 /* ---------- COG to PDF (A4 landscape, 10 item lines per page) ---------- */

@@ -1397,7 +1397,7 @@ async function feedFetch(url){
    if(r.ok)return await r.json();
   }catch(e){}
  }
- var r2=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error('HTTP '+r2.status);
+ var r2=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error(r2.status===404?'containers.json was not found at '+url+'. In Container Records open Tools → Publish container list now, and check the link in Menu → Container list link & password':'HTTP '+r2.status);
  return await r2.json();
 }
 async function syncContainers(manual){

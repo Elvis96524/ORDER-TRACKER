@@ -338,7 +338,7 @@ dialog.drawer[open]{display:flex}
     <button id="themeBtn" role="menuitem">Theme: Auto</button>
     <button id="usersBtn" role="menuitem" hidden>Users</button>
     <button id="bakBtn" role="menuitem" hidden>Download backup</button>
-    <button id="feedBtn" role="menuitem" hidden>Container list link &amp; password…</button>
+    <button id="feedBtn" role="menuitem" hidden>Container list link…</button>
     <button id="wipeBtn" class="danger" role="menuitem" hidden>Clear all data</button>
    </div></span>
   <button id="logout">Log out</button>
@@ -455,7 +455,6 @@ dialog.drawer[open]{display:flex}
   <h2>Container list</h2>
   <div class="g">
    <label>Link to containers.json<input id="fUrl" autocomplete="off"></label>
-   <label>Password<input id="fPw" type="password" autocomplete="new-password"></label>
   </div>
   <p class="note" id="fMsg"></p>
   <div class="foot"><button type="button" id="fCancel">Cancel</button><button class="primary">Save</button></div>
@@ -1371,21 +1370,15 @@ async function feedDecrypt(f,pw){
  return JSON.parse(td.decode(u));
 }
 var fRes=null;
-function askFeed(msg,needPw){return new Promise(function(res){fRes=res;$('fUrl').value=feedUrl();$('fUrl').readOnly=!!needPw;$('fPw').value='';$('fPw').required=!!needPw;$('fMsg').textContent=msg||'';$('fdlg').showModal();$('fPw').focus()})}
-$('ff').onsubmit=function(e){e.preventDefault();var r={url:$('fUrl').value.trim(),pw:$('fPw').value},f=fRes;fRes=null;$('fdlg').close();if(f)f(r)};
+function askFeed(msg,needPw){return new Promise(function(res){fRes=res;$('fUrl').value=feedUrl();$('fUrl').readOnly=false;$('fMsg').textContent=msg||'';$('fdlg').showModal();$('fUrl').focus()})}
+$('ff').onsubmit=function(e){e.preventDefault();var r={url:$('fUrl').value.trim()},f=fRes;fRes=null;$('fdlg').close();if(f)f(r)};
 $('fCancel').onclick=function(){$('fdlg').close()};
 $('fdlg').addEventListener('close',function(){if(fRes){var f=fRes;fRes=null;f(null)}});
 async function feedOpen(j){
- var pw=S.feedPw||'',msg='The container list is locked. Enter the password set in Container Records.';
- for(;;){
-  if(pw){
-   try{var pl=await feedDecrypt(j,pw);if(!Array.isArray(pl.containers))throw 0;
-    if(pw!==S.feedPw)await mutate(function(s){s.feedPw=pw},'Container list password saved');return pl.containers}
-   catch(e){msg=S.feedPw===pw?'The saved password no longer works. Enter the new password from Container Records.':'Wrong password. Please try again.';pw=''}
-  }
-  if(me.role!=='admin')throw new Error('the container list is locked. An admin must enter its password (Menu → Container list link & password)');
-  var a=await askFeed(msg,true);if(!a)throw new Error('password not entered');pw=a.pw;
- }
+ var t=tok||cfg.token||'';
+ if(!t)throw new Error('no GitHub token is set in this app');
+ try{var pl=await feedDecrypt(j,t);if(!Array.isArray(pl.containers))throw 0;return pl.containers}
+ catch(e){throw new Error('the list is locked with a different token. Use the same GitHub token in Container Records and in this app, then in Container Records open Tools → Publish container list now')}
 }
 /* reads the file through the GitHub API first (updates are visible at once), then from the web address (GitHub Pages can lag by about a minute) */
 async function feedFetch(url){
@@ -1397,12 +1390,12 @@ async function feedFetch(url){
    if(r.ok)return await r.json();
   }catch(e){}
  }
- var r2=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error(r2.status===404?'containers.json was not found at '+url+'. In Container Records open Tools → Publish container list now, and check the link in Menu → Container list link & password':'HTTP '+r2.status);
+ var r2=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r2.ok)throw new Error(r2.status===404?'containers.json was not found at '+url+'. In Container Records open Tools → Publish container list now, and check the link in Menu → Container list link':'HTTP '+r2.status);
  return await r2.json();
 }
 async function syncContainers(manual){
  if(syncBusy||!me)return;if(!manual&&Date.now()-lastSync<15000)return;var url=feedUrl();
- if(!url){if(manual)note('No container list link is set. An admin can set it in Menu → Container list link & password.');return}
+ if(!url){if(manual)note('No container list link is set. An admin can set it in Menu → Container list link.');return}
  syncBusy=true;lastSync=Date.now();setK('Syncing…');
  try{
   var j=await feedFetch(url),list;
@@ -1422,8 +1415,8 @@ window.addEventListener('focus',function(){if(me)syncContainers(false)});
 document.querySelector('.tab[data-pg="cont"]').addEventListener('click',function(){if(me)syncContainers(false)});
 $('feedBtn').onclick=async function(){
  if(me.role!=='admin')return;
- var a=await askFeed('Link and password of the container list from Container Records. Leave the password blank to keep the saved one.',false);if(!a)return;
- await mutate(function(s){s.feedUrl=a.url;if(a.pw)s.feedPw=a.pw},'Container list link or password changed');syncContainers(true);
+ var a=await askFeed('Link of the container list published by Container Records. It opens with the same GitHub token this app already uses, so no password is needed.',false);if(!a)return;
+ await mutate(function(s){s.feedUrl=a.url},'Container list link changed');syncContainers(true);
 };
 
 /* ---------- COG to PDF (A4 landscape, 10 item lines per page) ---------- */

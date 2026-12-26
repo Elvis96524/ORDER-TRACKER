@@ -338,6 +338,7 @@ dialog.drawer[open]{display:flex}
     <button id="themeBtn" role="menuitem">Theme: Auto</button>
     <button id="usersBtn" role="menuitem" hidden>Users</button>
     <button id="bakBtn" role="menuitem" hidden>Download backup</button>
+    <button id="crBtn" role="menuitem">Sync containers from Container Records</button>
     <button id="wipeBtn" class="danger" role="menuitem" hidden>Clear all data</button>
    </div></span>
   <button id="logout">Log out</button>
@@ -359,7 +360,7 @@ dialog.drawer[open]{display:flex}
   </div>
   <div id="pgCont" hidden>
    <div class="cbar" id="kchips"></div>
-   <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label></div>
+   <div class="bar"><input id="kq" type="search" placeholder="Search serial number, type or remarks" aria-label="Search containers"><label class="chk"><input type="checkbox" id="hideK"> Hide cancelled</label><button type="button" class="mini" id="crSync" title="Get the container list registered in Container Records">⟳ Sync from Container Records</button></div>
    <div class="list"><table><thead id="kHead"></thead><tbody id="kRows"></tbody></table><div class="empty" id="kEmpty" hidden></div></div>
   </div>
   <div id="pgHist" hidden>
@@ -448,6 +449,19 @@ dialog.drawer[open]{display:flex}
  </form>
 </dialog>
 
+<dialog id="xdlg" style="width:min(560px,96vw)">
+ <form id="xf" method="dialog">
+  <h2>Sync containers from Container Records</h2>
+  <p style="margin:0 0 10px;font-size:13px;color:var(--mute)">Containers registered in Container Records are copied here, so they can be picked when you register a COG. Container Records is the master list: changes made there replace the same container here.</p>
+  <div class="g">
+   <label>Transfer repository (owner/name)<input id="xRepo" autocapitalize="none" autocomplete="off"></label>
+   <label>GitHub key (leave empty to use this app's key)<input id="xTok" type="password" autocomplete="off"></label>
+   <label>Transfer password<input id="xPw" type="password" autocomplete="off"></label>
+  </div>
+  <p id="xMsg" role="status" style="margin:10px 0 0;font-size:13px"></p>
+  <div class="foot"><button type="button" id="xCancel">Close</button><button class="primary">Save &amp; sync now</button></div>
+ </form>
+</dialog>
 <dialog id="kdlg" style="width:min(720px,96vw)">
  <form id="kf" method="dialog">
   <h2 id="kTtl">Register container</h2>
@@ -1220,6 +1234,70 @@ $('cogRows').onclick=function(e){
  else if(id=t.getAttribute('data-pdf')){cogPdf(cogs().filter(function(c){return c.id===id})[0])}
 };
 
+/* ---------- sync containers from Container Records ----------
+   Container Records publishes an encrypted containers.json to the transfer repository.
+   Each container there carries a crId, so it is updated rather than duplicated. */
+var XK='vessel-tracker-containers-sync',crBusy=false;
+function xCfg(){try{return JSON.parse(localStorage.getItem(XK)||'{}')||{}}catch(e){return {}}}
+function xB64(s){return Uint8Array.from(atob(String(s).replace(/\s/g,'')),function(c){return c.charCodeAt(0)})}
+async function xOpen(f,pw){
+ var m=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ var k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:xB64(f.salt),iterations:f.iterations||600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:xB64(f.iv)},k,xB64(f.data)));
+}
+var CR_F=['type','unit','l','w','h','tare','gross','expiry','own','coc','mpi','onHire','offHire'];
+function crMerge(s,list){
+ var r={added:0,updated:0,skipped:[]};s.containers=s.containers||[];
+ list.forEach(function(x){
+  var v={serial:UC(String(x.serial||'').trim()),type:UC(x.type||''),unit:x.unit||'m',l:x.l||'',w:x.w||'',h:x.h||'',tare:x.tare||'',gross:x.gross||'',expiry:x.expiry||'',
+   own:x.own==='RENTAL'?'RENTAL':'PURCHASE',coc:!!x.coc,mpi:!!x.mpi,onHire:x.onHire||'',offHire:x.offHire||'',cancelled:!!x.cancelled};
+  if(!v.serial)return;
+  var k=s.containers.filter(function(c){return c.crId===x.crId})[0]||
+   s.containers.filter(function(c){return !c.crId&&ncmp(c.serial)===ncmp(v.serial)&&(c.own||'PURCHASE')===v.own&&(c.onHire||'')===v.onHire})[0];
+  if(k){
+   var ch=k.crId!==x.crId||k.serial!==v.serial||!!k.cancelled!==v.cancelled||CR_F.some(function(f){return (k[f]==null?'':k[f])!==v[f]});
+   if(!ch)return;
+   var bad=hireProblem(s.containers,Object.assign({},k,v));if(bad){r.skipped.push(v.serial+': '+bad);return}
+   Object.assign(k,v);k.crId=x.crId;r.updated++;
+  }else{
+   var cand=Object.assign({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),crId:x.crId,remarks:''},v),bad2=hireProblem(s.containers,cand);
+   if(bad2){r.skipped.push(v.serial+': '+bad2);return}
+   s.containers.push(cand);r.added++;
+  }
+ });
+ return r;
+}
+function xSay(t,bad){var e=$('xMsg');e.style.color=bad?'var(--bad)':'';e.textContent=t}
+async function crSync(silent){
+ var c=xCfg();if(!c.repo||!c.pw||!me||crBusy)return;
+ crBusy=true;if(!silent)xSay('Reading Container Records…');
+ try{
+  var h={Accept:'application/vnd.github.raw'},t=c.token||tok||cfg.token;if(t)h.Authorization='Bearer '+t;
+  var res=await fetch('https://api.github.com/repos/'+c.repo+'/contents/containers.json?_='+Date.now(),{headers:h,cache:'no-store'});
+  if(res.status===404)throw new Error('Container Records has not sent a container list yet.');
+  if(!res.ok)throw new Error(res.status===401||res.status===403?'GitHub refused the key for '+c.repo+'.':'GitHub replied '+res.status);
+  var pack;try{pack=JSON.parse(await xOpen(JSON.parse(await res.text()),c.pw))}catch(e){throw new Error('The transfer password does not match the one used in Container Records.')}
+  var list=pack.containers||[],probe={containers:clone(S.containers||[])},pr=crMerge(probe,list);
+  if(!pr.added&&!pr.updated){if(!silent){xSay('Already up to date ('+list.length+' containers in Container Records)'+(pr.skipped.length?'. Not copied: '+pr.skipped.join('; '):'.'),!!pr.skipped.length)}return}
+  var out=null,txt='';
+  await mutate(function(s){out=crMerge(s,list);txt=out.added||out.updated?'Synced containers from Container Records: '+out.added+' added, '+out.updated+' updated':''},function(){return txt});
+  var m='Synced: '+pr.added+' added, '+pr.updated+' updated.'+(pr.skipped.length?' Not copied: '+pr.skipped.join('; '):'');
+  if(silent)toastMsg(m);else xSay(m,!!pr.skipped.length);
+ }catch(e){if(!silent)xSay(e.message,true)}
+ finally{crBusy=false}
+}
+function toastMsg(m){var e=$('msg');if(!e)return;e.textContent=m;setTimeout(function(){if(e.textContent===m)e.textContent=''},8000)}
+function openXdlg(){var c=xCfg();$('xRepo').value=c.repo||'';$('xTok').value=c.token||'';$('xPw').value=c.pw||'';xSay('');$('xdlg').showModal()}
+$('crBtn').onclick=openXdlg;$('crSync').onclick=function(){if(xCfg().repo&&xCfg().pw)crSync(false).then(function(){});else openXdlg()};
+$('xCancel').onclick=function(){$('xdlg').close()};
+$('xf').onsubmit=function(e){e.preventDefault();
+ var c={repo:$('xRepo').value.trim(),token:$('xTok').value.trim(),pw:$('xPw').value};
+ if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo))return xSay('Write the repository as owner/name.',true);
+ if(c.pw.length<8)return xSay('The transfer password needs at least 8 characters.',true);
+ try{localStorage.setItem(XK,JSON.stringify(c))}catch(x){}
+ crSync(false)};
+setInterval(function(){if(me&&!document.querySelector('dialog[open]'))crSync(true)},60000);
+setTimeout(function(){if(me)crSync(true)},4000);
 /* ---------- containers ---------- */
 /* A rental container may be registered once for each hire period; the periods must not overlap.
    A blank off-hire date means it is still on hire. Purchased containers keep a unique serial number.

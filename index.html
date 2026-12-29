@@ -716,9 +716,11 @@ $('lf').onsubmit=async function(e){
   $('lp').value='';enter();mutate(function(){},'Logged in');
  }catch(err){$('aMsg').textContent=(err instanceof TypeError||/^GitHub/.test(err.message))?'Cannot reach the repository: '+err.message:'Wrong username or password.'}
 };
+var settingUp=false;
 $('setup').onsubmit=async function(e){
- e.preventDefault();var n=$('su').value.trim(),p=$('sp').value;
+ e.preventDefault();if(settingUp)return;var n=$('su').value.trim(),p=$('sp').value;
  if(p.length<8||p!==$('sp2').value){$('aMsg').textContent='Passwords must match and have at least 8 characters.';return}
+ settingUp=true;
  try{
   tok=$('st').value.trim();dekRaw=rnd(32);await useKey();
   var old=[];try{old=JSON.parse(localStorage.getItem(OLD)||'[]')}catch(x){}
@@ -726,6 +728,7 @@ $('setup').onsubmit=async function(e){
   var f0={v:1,users:users,data:await seal(dekKey,te.encode(JSON.stringify(S)))};if(!await putFile(f0,null))throw new Error('The repository already has a data.json. Reload the page and log in.');
   base={file:f0,sha:putSha,state:clone(S)};me={name:n,role:'admin'};enter();mutate(function(){},'Created the database');
  }catch(err){$('aMsg').textContent=err.message||'Setup failed.'}
+ finally{settingUp=false}
 };
 function syncUi(){$('udlg').hidden=me.role!=='admin';$('meName').textContent=me.name+(me.role==='admin'?' (admin)':'');$('usersBtn').hidden=$('bakBtn').hidden=$('wipeBtn').hidden=me.role!=='admin';if(me.role!=='admin'&&$('wdlg').open)$('wdlg').close()}
 function enter(){$('auth').hidden=true;$('app').hidden=false;data=S.orders;syncUi();setMsg('Loaded');render();clearInterval(timer);timer=setInterval(function(){refresh(true)},15000)}

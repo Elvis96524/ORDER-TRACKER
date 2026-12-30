@@ -770,9 +770,9 @@ var F={nodo:['📄 DO not returned',function(o){return !o.cancelled&&o.doStatus!
 /* cancel / restore (records are never deleted) */
 var OF={ovd:['⏰ Delivery overdue',ovd],nodo:['📄 No DO yet',function(o){return !o.cancelled&&o.doStatus!=='yes'}],pend:['🧾 Not invoiced',function(o){return !o.cancelled&&o.invStatus!=='done'}],
  rd:['☑ Reservation / declaration missing',function(o){return !o.cancelled&&(!o.reservation||!o.declaration)}],nocog:['🔗 No COG',function(o){return !o.cancelled&&!o.cog}]};
-var KF={exp:['⛔ Expired',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)<0}],soon:['⏳ Expiring within 30 days',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)>=0&&dleft(k.expiry)<=30}],
+var KF={fix:['🔧 Needs fixing',function(k){return !k.cancelled&&!!k.repair}],exp:['⛔ Expired',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)<0}],soon:['⏳ Expiring within 30 days',function(k){return !k.cancelled&&!!k.expiry&&dleft(k.expiry)>=0&&dleft(k.expiry)<=30}],
  hire:['📦 Rental still on hire',function(k){return !k.cancelled&&k.own==='RENTAL'&&!!k.onHire&&!k.offHire}]};
-var KC={exp:'ovd',soon:'nodo',hire:'pend'};
+var KC={fix:'ovd',exp:'ovd',soon:'nodo',hire:'pend'};
 var KIND={o:['orders','order'],c:['cogs','COG'],k:['containers','container']};
 function cancelRec(kind,id,flag){
  var K=KIND[kind],check=function(list){var r=(list||[]).filter(function(x){return x.id===id})[0];return kind==='k'&&!flag&&r?hireProblem(list,Object.assign({},r,{cancelled:false})):''};
@@ -1161,6 +1161,7 @@ function fillFromContainer(tr){
  set('desc',(k.type?k.type+' ':'')+'CONTAINER');set('qty','1');set('uom','UNIT');set('l',m(k.l));set('w',m(k.w));set('h',m(k.h));
  if(num(k.tare))set('cw',String(num(k.tare)));
  if(num(k.gross))set('gw',String(num(k.gross)));
+ var why=kBlock(k,dget('cDate'));if(why)note(k.serial+' '+why+'. Fix it in Container Records before load out.');
 }
 function refillByDate(){var d=dget('cDate');if(!d)return;
  Array.prototype.forEach.call($('cItems').querySelectorAll('tr[data-k]'),function(tr){var k=pickCont(tr.querySelector('[data-k="sno"]').value,d);
@@ -1207,6 +1208,10 @@ async function cogSubmit(withPdf){
  if(!auto&&cogs().some(function(c){return c.no.toLowerCase()===typed.toLowerCase()&&c.id!==id}))return note('That COG number is already registered.');
  var v={code:code,vessel:UC($('cVessel').value.trim()),date:date,attn:UC($('cAttn').value.trim()),portOf:UC($('cPort').value.trim()),via:UC($('cVia').value.trim()),
   ref:UC($('cRef').value.trim()),preparedBy:UC($('cPrep').value.trim()),remarks:UC($('cRem').value.trim()),sign:$('cSign').checked,items:readItems()};
+ /* containers newly put on this COG must be fit to load out; ones already on it are left alone */
+ var had=((id&&cogs().filter(function(x){return x.id===id})[0]||{}).items||[]).map(function(x){return ncmp(x.sno)}),stop=[];
+ v.items.forEach(function(it){if(!it.sno||had.indexOf(ncmp(it.sno))>-1)return;var k=pickCont(it.sno,date),w=k&&kBlock(k,date);if(w)stop.push(k.serial+' '+w)});
+ if(stop.length)return note('COG not saved: '+stop.join('; ')+'.');
  $('cdlg').close();
  var no='',t='';
  var ok=await mutate(function(s){
@@ -1248,17 +1253,17 @@ async function xOpen(f,pw){
  var k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:xB64(f.salt),iterations:f.iterations||600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
  return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:xB64(f.iv)},k,xB64(f.data)));
 }
-var CR_F=['type','unit','l','w','h','tare','gross','expiry','own','coc','mpi','onHire','offHire'];
+var CR_F=['type','unit','l','w','h','tare','gross','expiry','own','coc','mpi','onHire','offHire','repair','repairNote'];
 function crMerge(s,list){
  var r={added:0,updated:0,skipped:[]};s.containers=s.containers||[];
  list.forEach(function(x){
   var v={serial:UC(String(x.serial||'').trim()),type:UC(x.type||''),unit:x.unit||'m',l:x.l||'',w:x.w||'',h:x.h||'',tare:x.tare||'',gross:x.gross||'',expiry:x.expiry||'',
-   own:x.own==='RENTAL'?'RENTAL':'PURCHASE',coc:!!x.coc,mpi:!!x.mpi,onHire:x.onHire||'',offHire:x.offHire||'',cancelled:!!x.cancelled};
+   own:x.own==='RENTAL'?'RENTAL':'PURCHASE',coc:!!x.coc,mpi:!!x.mpi,onHire:x.onHire||'',offHire:x.offHire||'',cancelled:!!x.cancelled,repair:!!x.repair,repairNote:x.repairNote||''};
   if(!v.serial)return;
   var k=s.containers.filter(function(c){return c.crId===x.crId})[0]||
    s.containers.filter(function(c){return !c.crId&&ncmp(c.serial)===ncmp(v.serial)&&(c.own||'PURCHASE')===v.own&&(c.onHire||'')===v.onHire})[0];
   if(k){
-   var ch=k.crId!==x.crId||k.serial!==v.serial||!!k.cancelled!==v.cancelled||CR_F.some(function(f){return (k[f]==null?'':k[f])!==v[f]});
+   var ch=k.crId!==x.crId||k.serial!==v.serial||!!k.cancelled!==v.cancelled||CR_F.some(function(f){return typeof v[f]==='boolean'?!!k[f]!==v[f]:(k[f]==null?'':k[f])!==v[f]});
    if(!ch)return;
    var bad=hireProblem(s.containers,Object.assign({},k,v));if(bad){r.skipped.push(v.serial+': '+bad);return}
    Object.assign(k,v);k.crId=x.crId;r.updated++;
@@ -1330,6 +1335,8 @@ function pickCont(serial,date){
   .sort(function(a,b){return (b.onHire||'').localeCompare(a.onHire||'')});
  return l.filter(function(x){return x.onHire&&x.onHire<=date&&(!x.offHire||date<=x.offHire)})[0]||l[0];
 }
+/* why a container may not go on a COG of this date; '' = it can */
+function kBlock(k,date){return k.repair?'needs fixing'+(k.repairNote?' ('+k.repairNote+')':''):(k.expiry&&k.expiry<(date||today)?'certificate expired':'')}
 function kName(k){return k.serial+(k.own==='RENTAL'&&k.onHire?' (hire from '+dmy(k.onHire)+')':'')}
 function expHtml(d){if(!d)return '–';var n=Math.floor((new Date(d)-new Date(today))/864e5);return '<span class="'+(n<0?'expb':(n<=30?'expw':''))+'">'+fmt(d)+(n<0?' · EXPIRED':'')+'</span>'}
 function dimTxt(k){return [k.l,k.w,k.h].map(function(x){return x||'?'}).join(' × ')+' '+(k.unit||'m')}
@@ -1342,6 +1349,7 @@ var kCols=[
  {k:'tare',t:'Container wt (KG)',val:function(k){return String(num(k.tare)).padStart(9,'0')},html:function(k){return k.tare?fnum(num(k.tare),0):'–'}},
  {k:'gross',t:'Gross weight (KG)',val:function(k){return String(num(k.gross)).padStart(9,'0')},html:function(k){return k.gross?fnum(num(k.gross),0):'–'}},
  {k:'exp',t:'Expiry date',val:function(k){return k.expiry},html:function(k){return expHtml(k.expiry)}},
+ {k:'st',t:'Status',val:function(k){return kBlock(k)?'0':'1'},html:function(k){var w=kBlock(k);return w?'<span class="st bad" title="'+esc(w)+'">'+(k.repair?'NEEDS FIXING':'CERT EXPIRED')+'</span>':'OK'}},
  {k:'coc',t:'COC checked',val:function(k){return k.coc?'1':'0'},html:function(k){return kChk(k,'coc')}},
  {k:'mpi',t:'MPI checked',val:function(k){return k.mpi?'1':'0'},html:function(k){return kChk(k,'mpi')}},
  {k:'own',t:'Rental / Purchase',val:function(k){return k.own},html:function(k){return k.own==='RENTAL'?'Rental':'Purchase'}},
